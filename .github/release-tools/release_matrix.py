@@ -64,7 +64,8 @@ def plan(args):
         if sha != tagged_sha:
             raise ValueError('checkout does not match the selected release tag')
         committed = VERSION_FILE.read_text().strip()
-        if committed != version:
+        fork_version = re.fullmatch(r'(\d+\.\d+\.\d+)-feat[0-9]+', version)
+        if committed != version and not (fork_version and fork_version[1] == committed):
             # Source builds of the tag (go build, archives, Docker builds without .git)
             # embed this file, so the tagged commit itself must carry the new version.
             message = (f'{VERSION_FILE} at {tag} is {committed!r}, expected {version!r}; '

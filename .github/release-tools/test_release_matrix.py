@@ -137,6 +137,24 @@ class ReleaseMatrixTest(unittest.TestCase):
         self.assertEqual(output['version'], '9.8.7')
         self.assertEqual(release.VERSION_FILE.read_text(), '9.8.7\n')
 
+    def test_fork_tag_accepts_matching_base_and_builds_full_version(self):
+        args = argparse.Namespace(ref='v9.8.7-feat17', dry_run=False, simple=False, allow_version_mismatch=False)
+        with patch.dict(os.environ, {'GITHUB_OUTPUT': 'outputs'}), patch.object(subprocess, 'check_output', return_value='a' * 40 + '\n'):
+            release.plan(args)
+        output = dict(line.split('=', 1) for line in Path('outputs').read_text().splitlines())
+        self.assertEqual(output['tag'], 'v9.8.7-feat17')
+        self.assertEqual(output['version'], '9.8.7-feat17')
+        self.assertEqual(release.VERSION_FILE.read_text(), '9.8.7-feat17\n')
+
+    def test_fork_exception_rejects_wrong_base_and_other_suffixes(self):
+        for tag in ('v9.8.8-feat17', 'v9.8.7-rc.1', 'v9.8.7-feat', 'v9.8.7-feature17', 'v9.8.7-feat17-extra', 'v9.8.7-feat17.1'):
+            with self.subTest(tag=tag):
+                args = argparse.Namespace(ref=tag, dry_run=False, simple=False, allow_version_mismatch=False)
+                with patch.object(subprocess, 'check_output', return_value='a' * 40 + '\n'):
+                    with self.assertRaisesRegex(ValueError, 'commit the VERSION bump first'):
+                        release.plan(args)
+                self.assertEqual(release.VERSION_FILE.read_text(), '9.8.7\n')
+
     def test_plan_requires_a_tag_for_publication(self):
         args = argparse.Namespace(ref='main', dry_run=False, simple=False, allow_version_mismatch=False)
         with patch.object(subprocess, 'check_output', return_value='a' * 40 + '\n'):

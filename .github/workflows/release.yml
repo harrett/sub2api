@@ -74,8 +74,8 @@ jobs:
           args=(--ref "$REQUESTED_REF")
           if [[ "$SIMPLE_RELEASE" == true ]]; then args+=(--simple); fi
           if [[ "$DRY_RUN" == true ]]; then args+=(--dry-run); fi
-          # The tagged commit must already carry the release VERSION. Only an explicit
-          # manual re-release of an older tag may bypass this.
+          # The planner validates VERSION, including matching-base fork suffixes.
+          # Other mismatches require an explicit manual override.
           if [[ "$ALLOW_VERSION_MISMATCH" == true ]]; then args+=(--allow-version-mismatch); fi
           python "$RUNNER_TEMP/release-tools/release_matrix.py" plan "${args[@]}"
       - uses: actions/upload-artifact@v7
