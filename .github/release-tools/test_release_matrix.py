@@ -137,17 +137,21 @@ class ReleaseMatrixTest(unittest.TestCase):
         self.assertEqual(output['version'], '9.8.7')
         self.assertEqual(release.VERSION_FILE.read_text(), '9.8.7\n')
 
-    def test_fork_tag_accepts_matching_base_and_builds_full_version(self):
-        args = argparse.Namespace(ref='v9.8.7-feat17', dry_run=False, simple=False, allow_version_mismatch=False)
-        with patch.dict(os.environ, {'GITHUB_OUTPUT': 'outputs'}), patch.object(subprocess, 'check_output', return_value='a' * 40 + '\n'):
-            release.plan(args)
-        output = dict(line.split('=', 1) for line in Path('outputs').read_text().splitlines())
-        self.assertEqual(output['tag'], 'v9.8.7-feat17')
-        self.assertEqual(output['version'], '9.8.7-feat17')
-        self.assertEqual(release.VERSION_FILE.read_text(), '9.8.7-feat17\n')
+    def test_release_tags_accept_any_suffix_with_matching_base(self):
+        for version in ('9.8.7', '9.8.7-feat17', '9.8.7-fix1', '9.8.7-rc.1', '9.8.7-feat', '9.8.7-feature17', '9.8.7-custom-label.2'):
+            with self.subTest(version=version):
+                release.VERSION_FILE.write_text('9.8.7\n')
+                Path('outputs').write_text('')
+                args = argparse.Namespace(ref='v' + version, dry_run=False, simple=False, allow_version_mismatch=False)
+                with patch.dict(os.environ, {'GITHUB_OUTPUT': 'outputs'}), patch.object(subprocess, 'check_output', return_value='a' * 40 + '\n'):
+                    release.plan(args)
+                output = dict(line.split('=', 1) for line in Path('outputs').read_text().splitlines())
+                self.assertEqual(output['tag'], 'v' + version)
+                self.assertEqual(output['version'], version)
+                self.assertEqual(release.VERSION_FILE.read_text(), version + '\n')
 
-    def test_fork_exception_rejects_wrong_base_and_other_suffixes(self):
-        for tag in ('v9.8.8-feat17', 'v9.8.7-rc.1', 'v9.8.7-feat', 'v9.8.7-feature17', 'v9.8.7-feat17-extra', 'v9.8.7-feat17.1'):
+    def test_suffixed_tags_reject_wrong_base_version(self):
+        for tag in ('v9.8.8-feat17', 'v9.8.8-fix1', 'v9.8.8-rc.1', 'v9.8.8-custom-label.2'):
             with self.subTest(tag=tag):
                 args = argparse.Namespace(ref=tag, dry_run=False, simple=False, allow_version_mismatch=False)
                 with patch.object(subprocess, 'check_output', return_value='a' * 40 + '\n'):
