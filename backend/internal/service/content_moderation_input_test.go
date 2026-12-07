@@ -236,6 +236,8 @@ func TestExtractContentModerationInput_ResponsesCodexAmbientSuggestionPolicySkip
 
 	require.Empty(t, input.Text)
 	require.Empty(t, input.Images)
+	_, keywords := extractContentModerationInputFast(ContentModerationProtocolOpenAIResponses, body, true, false)
+	require.Empty(t, keywords)
 }
 
 func TestExtractContentModerationInput_AnthropicCodexAmbientSuggestionPolicySkipped(t *testing.T) {
@@ -248,6 +250,8 @@ func TestExtractContentModerationInput_AnthropicCodexAmbientSuggestionPolicySkip
 	input := ExtractContentModerationInput(ContentModerationProtocolAnthropicMessages, body)
 
 	require.Empty(t, input.Text)
+	_, keywords := extractContentModerationInputFast(ContentModerationProtocolAnthropicMessages, body, true, false)
+	require.Empty(t, keywords)
 }
 
 // Anthropic URL image sources are forwarded upstream unchanged (including to the
