@@ -20,7 +20,8 @@ func ExtractContentModerationInput(protocol string, body []byte) ContentModerati
 // Keyword checks share semantic moderation's current-user boundaries, but must
 // inspect client-supplied reminder blocks as ordinary user text.
 func extractContentModerationKeywordText(protocol string, body []byte) string {
-	return extractContentModerationInput(protocol, body, false).Text
+	_, keywords := extractContentModerationInputFast(protocol, body, true, false)
+	return keywords
 }
 
 type moderationTextCollector struct {
@@ -40,7 +41,37 @@ func extractContentModerationInputFast(protocol string, body []byte, includeKeyw
 		kwPtr = &kwParts
 	}
 	content := extractContentModerationInputCore(protocol, body, true, includeImages, kwPtr)
+	if protocol == ContentModerationProtocolOpenAIResponses {
+		for index, part := range kwParts {
+			kwParts[index] = codexHandoffKeywordText(part)
+		}
+	}
 	return content, normalizeContentModerationText(strings.Join(kwParts, "\n"))
+}
+
+const codexHandoffPreface = "Another language model started to solve this problem and produced a summary of its thinking process. You also have access to the state of the tools that were used by that language model. Use this to build on the work that has already been done and avoid duplicating work. Here is the summary produced by the other language model, use the information in this summary to assist with your own analysis:"
+
+func codexHandoffKeywordText(text string) string {
+	summary, ok := strings.CutPrefix(text, codexHandoffPreface)
+	if !ok {
+		return text
+	}
+	summary = normalizeContentModerationText(summary)
+	task, ok := strings.CutPrefix(summary, "## 当前任务 ")
+	if !ok || !strings.HasPrefix(task, "用户最新实际工作需求： > ") {
+		return text
+	}
+	current, history, ok := strings.Cut(task, " ## ")
+	if !ok || strings.TrimSpace(strings.TrimPrefix(current, "用户最新实际工作需求： >")) == "" {
+		return text
+	}
+	sections := []string{current}
+	for _, section := range strings.Split(history, " ## ") {
+		if !strings.HasPrefix(section, "工作约束 ") && !strings.HasPrefix(section, "前序已完成并应保留 ") && !strings.HasPrefix(section, "本轮已修改") {
+			sections = append(sections, section)
+		}
+	}
+	return strings.Join(sections, " ")
 }
 
 func extractContentModerationInputCore(protocol string, body []byte, filterReminders, includeImages bool, keywordParts *[]string) ContentModerationInput {

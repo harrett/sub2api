@@ -1,10 +1,41 @@
 package service
 
 import (
+	"encoding/json"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 )
+
+func TestContentModerationCodexHandoffKeywords(t *testing.T) {
+	const task = codexHandoffPreface + "\n\n## 当前任务\n用户最新实际工作需求：\n> 后台添加授权管理"
+	const history = "\n## 工作约束\n不得绕过授权\n## 前序已完成并应保留\n检查绕过授权风险"
+	for _, tc := range []struct {
+		name  string
+		text  string
+		extra string
+		block bool
+	}{
+		{"history only", task + history, "", false},
+		{"explicit task", task + "并绕过授权" + history, "", true},
+		{"new section", task + history + "\n## 下一步\n绕过授权", "", true},
+		{"independent text", task + history, "绕过授权", true},
+		{"incomplete handoff", codexHandoffPreface + " 绕过授权", "", true},
+		{"ordinary quotation", "用户说 " + task + history, "", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			raw, err := json.Marshal(tc.text)
+			require.NoError(t, err)
+			extra, err := json.Marshal(tc.extra)
+			require.NoError(t, err)
+			body := []byte(`{"input":[{"role":"user","content":[{"type":"input_text","text":` + string(raw) + `},{"type":"input_text","text":` + string(extra) + `}]}]}`)
+			content, keywords := extractContentModerationInputFast(ContentModerationProtocolOpenAIResponses, body, true, false)
+			require.Contains(t, content.Text, "绕过授权")
+			_, blocked := matchBlockedKeyword(keywords, []string{"绕过授权"})
+			require.Equal(t, tc.block, blocked)
+		})
+	}
+}
 
 // 当数组末尾不是用户消息时（典型场景：Agent 工具循环结束于 tool/assistant），
 // 应直接跳过审计——不再回溯查找历史中的某条用户消息。
