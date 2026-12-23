@@ -483,6 +483,7 @@ func TestCompositeAmbiguousModelChatCompletionsForwardedViaOpenAIGatewayUpstream
 		nil,
 		nil,
 		compositeResolver,
+		nil,
 		cfg,
 	)
 

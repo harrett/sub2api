@@ -51,16 +51,15 @@ func TestGetModelPricing_OllamaCloudRealModelList(t *testing.T) {
 		{"nemotron-3-super", "literal", 0.015e-6, 0.60e-6},
 		{"nemotron-3-nano:30b", "literal", 0.06e-6, 0.24e-6},
 		{"nemotron-3-ultra", "literal", 0.10e-6, 3.00e-6},
-		// --- 与别家同名、复用既有条目的 12 款（本批不改其数值） ---
+		// --- 与别家同名、复用全局价卡的 12 款 ---
 		{"glm-5.1", "literal", 1.4e-6, 4.4e-6},
 		{"glm-5.2", "literal", 1.4e-6, 4.4e-6},
 		{"glm-5.3", "literal", 1.4e-6, 4.4e-6},
 		{"glm-5.3-flash", "literal", 0.15e-6, 0.5e-6},
 		{"kimi-k3", "literal", 3e-6, 15e-6},
 		{"kimi-k2.6", "literal", 0.95e-6, 4e-6},
-		// 已知误配：kimi-k2.7-code 经 Contains("kimi-k2") 落 kimi-k2 卡，
-		// 与 Ollama 实收不符 —— 全局按名计费的独立议题，此处仅钉现状防漂移。
-		{"kimi-k2.7-code", "family", 0.56e-6, 2.24e-6},
+		// Ollama Cloud 与 Kimi API 对该模型使用相同的美元费率。
+		{"kimi-k2.7-code", "literal", 0.95e-6, 4e-6},
 		{"minimax-m2.7", "literal", 0.30e-6, 1.20e-6},
 		{"minimax-m3", "literal", 0.60e-6, 2.40e-6},
 		{"deepseek-v4.1-flash", "family", 0.15e-6, 0.60e-6}, // HasPrefix("deepseek-") 兜底，恰好同价
@@ -279,7 +278,8 @@ func TestMatchGroupModelPricing_TaggedModelExactFallback(t *testing.T) {
 		},
 	}
 
-	cp := matchGroupModelPricing(group, "deepseek-v4-flash:0731")
+	cp, wildcard := matchGroupModelPricing(group, "deepseek-v4-flash:0731")
+	require.False(t, wildcard)
 	require.NotNil(t, cp, "tagged request name must fall back to the exact bare-name group pricing")
 	require.NotNil(t, cp.InputPrice)
 	require.InDelta(t, 0.4e-6, *cp.InputPrice, 1e-12)
@@ -294,7 +294,9 @@ func TestMatchGroupModelPricing_TaggedNilWhenUnmatched(t *testing.T) {
 		},
 	}
 
-	require.Nil(t, matchGroupModelPricing(group, "deepseek-v4-flash:0731"))
+	pricing, wildcard := matchGroupModelPricing(group, "deepseek-v4-flash:0731")
+	require.Nil(t, pricing)
+	require.False(t, wildcard)
 }
 
 // TestMatchGroupModelPricing_WildcardStillMatchesTagged 通配 "prefix*" 本就能
@@ -306,7 +308,8 @@ func TestMatchGroupModelPricing_WildcardStillMatchesTagged(t *testing.T) {
 		},
 	}
 
-	cp := matchGroupModelPricing(group, "gpt-oss:120b-cloud")
+	cp, wildcard := matchGroupModelPricing(group, "gpt-oss:120b-cloud")
+	require.True(t, wildcard)
 	require.NotNil(t, cp)
 	require.NotNil(t, cp.InputPrice)
 	require.InDelta(t, 0.2e-6, *cp.InputPrice, 1e-12)
@@ -319,11 +322,13 @@ func TestMatchGroupModelPricing_BedrockDoubleKey(t *testing.T) {
 	bareEntry := tokenPricingForModels([]string{"us.anthropic.claude-sonnet-4-5-20250929-v1"}, 3.0)
 	group := &Group{ModelPricing: []ChannelModelPricing{taggedEntry, bareEntry}}
 
-	tagged := matchGroupModelPricing(group, "us.anthropic.claude-sonnet-4-5-20250929-v1:0")
+	tagged, wildcard := matchGroupModelPricing(group, "us.anthropic.claude-sonnet-4-5-20250929-v1:0")
+	require.False(t, wildcard)
 	require.NotNil(t, tagged)
 	require.InDelta(t, 1e-6, *tagged.InputPrice, 1e-12)
 
-	bare := matchGroupModelPricing(group, "us.anthropic.claude-sonnet-4-5-20250929-v1")
+	bare, wildcard := matchGroupModelPricing(group, "us.anthropic.claude-sonnet-4-5-20250929-v1")
+	require.False(t, wildcard)
 	require.NotNil(t, bare)
 	require.InDelta(t, 3e-6, *bare.InputPrice, 1e-12)
 }
@@ -355,7 +360,8 @@ func TestOllamaTaggedModelPricingConsistentAcrossSources(t *testing.T) {
 	group := &Group{ModelPricing: []ChannelModelPricing{
 		tokenPricingForModels([]string{"deepseek-v4-flash"}, 0.15),
 	}}
-	gp := matchGroupModelPricing(group, model)
+	gp, wildcard := matchGroupModelPricing(group, model)
+	require.False(t, wildcard)
 	require.NotNil(t, gp)
 	require.InDelta(t, tierInput, *gp.InputPrice, 1e-12)
 }
