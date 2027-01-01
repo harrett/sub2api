@@ -23,6 +23,7 @@ package handler
 // 干净合入 —— 那边只有函数名一行属于本 fork。
 
 import (
+	"context"
 	"net/http"
 	"regexp"
 
@@ -54,16 +55,27 @@ const (
 // 重试的指引，不再走"稍后重试"的通用兜底文案。
 var channelPricingRestrictionPattern = regexp.MustCompile(`\(channel pricing restriction\)`)
 
-// classifyNoAccountErrorFromGin 是全部调用点使用的入口，签名与 upstream 一致。
-func classifyNoAccountErrorFromGin(
+func classifyChannelModelRestrictedError(c *gin.Context, selectionErr error, displayModel string) (noAccountErrorClassification, bool) {
+	classification, restricted := upstreamClassifyChannelModelRestrictedError(c, selectionErr, displayModel)
+	if restricted {
+		classification.Status, classification.Message = gatewayerr.PlatformErrorPresentation(
+			modelBlockedByChannelPolicyGuide, classification.Status, classification.Message,
+		)
+	}
+	return classification, restricted
+}
+
+// classifyNoAccountErrorWithContext 是全部调用点使用的入口，签名与 upstream 一致。
+func classifyNoAccountErrorWithContext(
 	c *gin.Context,
+	ctx context.Context,
 	diag service.ModelAvailabilityDiagnoser,
 	apiKey *service.APIKey,
 	routingModel string,
 	displayModel string,
 	platform string,
 ) noAccountErrorClassification {
-	classification := upstreamClassifyNoAccountErrorFromGin(c, diag, apiKey, routingModel, displayModel, platform)
+	classification := upstreamClassifyNoAccountErrorWithContext(c, ctx, diag, apiKey, routingModel, displayModel, platform)
 
 	code := noAvailableAccountsGuidanceCode
 	if classification.ModelNotFound {
@@ -95,6 +107,9 @@ func classifyNoAccountErrorFromGin(
 // 就短路返回的，不是"试了但都不满足条件"），不需要经过 upstream 的分类器，
 // 直接构造一个全新的、不可重试的 404 分类。
 func classifySelectionFailureError(err error, fallback noAccountErrorClassification) noAccountErrorClassification {
+	if fallback.ModelNotFound {
+		return fallback
+	}
 	if err != nil && channelPricingRestrictionPattern.MatchString(err.Error()) {
 		status, message := gatewayerr.PlatformErrorPresentation(modelBlockedByChannelPolicyGuide, http.StatusNotFound, "")
 		return noAccountErrorClassification{

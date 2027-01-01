@@ -94,6 +94,27 @@ func TestClassifyNoAccountErrorKeepsHealthyPoolOnFallback(t *testing.T) {
 	require.Contains(t, cls.Message, "限流冷却或额度暂停")
 }
 
+func TestClassifyNoAccountErrorWithContextPreservesRecoveryAndGuidance(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	groupID := int64(8)
+	apiKey := &service.APIKey{GroupID: &groupID}
+	diagnoser := &fakeDiagnoser{resp: service.ModelAvailabilityDiagnosis{
+		HasAccountsInPool: true,
+		HasModelSupport:   true,
+		RetryAfterSeconds: 30,
+	}}
+	requestContext := service.WithCompositePoolDeniedPlatforms(context.Background(), []string{service.PlatformAnthropic})
+	ginContext := newNoAccountTestContext()
+	classification := classifyNoAccountErrorWithContext(ginContext, requestContext, diagnoser, apiKey, "gpt-5.6-sol", "gpt-5.6-sol", service.PlatformComposite)
+
+	require.Len(t, diagnoser.calls, 1)
+	require.Same(t, requestContext, diagnoser.calls[0].Context)
+	require.Equal(t, http.StatusServiceUnavailable, classification.Status)
+	require.Contains(t, classification.Message, "服务器侧问题")
+	require.Equal(t, 30, classification.RetryAfterSeconds)
+	require.Equal(t, "30", ginContext.Writer.Header().Get("Retry-After"))
+}
+
 func TestClassifySelectionFailureErrorLabelsRateLimitedOverride(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 

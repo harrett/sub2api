@@ -254,6 +254,52 @@ func TestExtractContentModerationInput_ResponsesBlankRoleTrailingItemSkipped(t *
 	require.Empty(t, input.Images)
 }
 
+func TestExtractContentModerationInput_ResponsesTrailingConfigurationUpdateExtractsLatestUser(t *testing.T) {
+	// Codex appends a configuration_update item after the user message of a new conversation.
+	body := []byte(`{
+		"model":"gpt-6.2-sol",
+		"input":[
+			{"type":"message","role":"developer","content":[{"type":"input_text","text":"dev instructions"}]},
+			{"type":"message","role":"user","content":[{"type":"input_text","text":"# AGENTS.md instructions"}]},
+			{"type":"message","role":"user","content":[{"type":"input_text","text":"blocked words"}]},
+			{"type":"configuration_update","reasoning":{"effort":"high"}}
+		]
+	}`)
+
+	input := ExtractContentModerationInput(ContentModerationProtocolOpenAIResponses, body)
+	require.Equal(t, "blocked words", input.Text)
+	require.Equal(t, "blocked words", extractContentModerationKeywordText(ContentModerationProtocolOpenAIResponses, body))
+}
+
+func TestExtractContentModerationInput_ResponsesTrailingDeveloperMessageExtractsLatestUser(t *testing.T) {
+	body := []byte(`{
+		"input":[
+			{"type":"message","role":"user","content":[{"type":"input_text","text":"latest"}]},
+			{"type":"message","role":"developer","content":[{"type":"input_text","text":"request metadata"}]}
+		]
+	}`)
+
+	input := ExtractContentModerationInput(ContentModerationProtocolOpenAIResponses, body)
+
+	require.Equal(t, "latest", input.Text)
+}
+
+func TestExtractContentModerationInput_ResponsesToolLoopWithTrailingConfigurationUpdateSkipsAudit(t *testing.T) {
+	body := []byte(`{
+		"input":[
+			{"type":"message","role":"user","content":[{"type":"input_text","text":"run the tests"}]},
+			{"type":"function_call","call_id":"call_1","name":"run_tests","arguments":"{}"},
+			{"type":"function_call_output","call_id":"call_1","output":"all passed"},
+			{"type":"configuration_update","reasoning":{"effort":"high"}}
+		]
+	}`)
+
+	input := ExtractContentModerationInput(ContentModerationProtocolOpenAIResponses, body)
+
+	require.Empty(t, input.Text)
+	require.Empty(t, input.Images)
+}
+
 // Codex 的 ambient-suggestion 安全分类器以 role=="user" 发出自身的策略文档（含
 // webshell/ransomware 等违规内容示例），不是终端用户输入，必须跳过审计。
 func TestExtractContentModerationInput_ResponsesCodexAmbientSuggestionPolicySkipped(t *testing.T) {
