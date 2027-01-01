@@ -96,11 +96,27 @@ func (h *RedeemHandler) GetHistory(c *gin.Context) {
 			response.ErrorFrom(c, err)
 			return
 		}
+		totalRedeemedBalance, err := h.redeemService.GetUserTotalRedeemedBalance(c.Request.Context(), subject.UserID)
+		if err != nil {
+			response.ErrorFrom(c, err)
+			return
+		}
 		out := make([]dto.RedeemCode, 0, len(codes))
 		for i := range codes {
 			out = append(out, *dto.RedeemCodeFromService(&codes[i]).Localized(c.GetHeader("Accept-Language")))
 		}
-		response.Paginated(c, out, result.Total, page, pageSize)
+		pages := int((result.Total + int64(pageSize) - 1) / int64(pageSize))
+		if pages < 1 {
+			pages = 1
+		}
+		response.Success(c, gin.H{
+			"items":                  out,
+			"total":                  result.Total,
+			"page":                   page,
+			"page_size":              pageSize,
+			"pages":                  pages,
+			"total_redeemed_balance": totalRedeemedBalance,
+		})
 		return
 	}
 

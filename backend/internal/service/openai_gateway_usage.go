@@ -460,6 +460,8 @@ func (s *OpenAIGatewayService) RecordUsage(ctx context.Context, input *OpenAIRec
 	billingType := BillingTypeBalance
 	if isSubscriptionBilling {
 		billingType = BillingTypeSubscription
+	} else if result.ImageCount == 0 && result.VideoCount == 0 && result.AudioUsage == nil && result.WebSearchCalls == 0 {
+		multiplier = cost.applyVIPTokenDiscount(apiKey.Group, user, multiplier)
 	}
 
 	// Create usage log
@@ -821,8 +823,7 @@ func (s *OpenAIGatewayService) calculateOpenAIRecordUsageCost(
 		return tokenCost, nil
 	}
 	// Additive: tokens + search surcharge.
-	tokenCost.TotalCost += searchCost.TotalCost
-	tokenCost.ActualCost += searchCost.ActualCost
+	tokenCost.addSurcharge(searchCost.TotalCost, searchCost.ActualCost)
 	return tokenCost, nil
 }
 

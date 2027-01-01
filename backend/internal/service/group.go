@@ -22,6 +22,8 @@ type Group struct {
 	I18n           GroupI18n // 名称与描述的界面语言译文；缺失的语言沿用 Name/Description
 	Platform       string
 	RateMultiplier float64
+	// VIPRateMultiplier discounts the effective chat token rate. Zero disables the discount.
+	VIPRateMultiplier float64
 	// 高峰时段倍率：peak_rate_enabled 为 true 且当前时刻处于 [PeakStart, PeakEnd) 时，
 	// token 计费倍率额外乘以 PeakRateMultiplier。详见 PeakMultiplierAt。
 	PeakRateEnabled    bool
@@ -404,6 +406,13 @@ func computePeakAwareMultipliers(apiKey *APIKey, base float64, now time.Time) (t
 	}
 	text = base * peak
 	return
+}
+
+func (g *Group) vipTokenDiscount(user *User) float64 {
+	if g != nil && user != nil && user.VIPEnabled && g.VIPRateMultiplier > 0 && g.VIPRateMultiplier < 1 {
+		return g.VIPRateMultiplier
+	}
+	return 1
 }
 
 // validProfitControlRatio 判定 margin/buffer 是否为可落库的合法小数：[0,1) 且非 NaN/Inf。

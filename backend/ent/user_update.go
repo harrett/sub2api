@@ -426,6 +426,40 @@ func (_u *UserUpdate) AddTotalRecharged(v float64) *UserUpdate {
 	return _u
 }
 
+// SetVipEnabled sets the "vip_enabled" field.
+func (_u *UserUpdate) SetVipEnabled(v bool) *UserUpdate {
+	_u.mutation.SetVipEnabled(v)
+	return _u
+}
+
+// SetNillableVipEnabled sets the "vip_enabled" field if the given value is not nil.
+func (_u *UserUpdate) SetNillableVipEnabled(v *bool) *UserUpdate {
+	if v != nil {
+		_u.SetVipEnabled(*v)
+	}
+	return _u
+}
+
+// SetVipRequestedAt sets the "vip_requested_at" field.
+func (_u *UserUpdate) SetVipRequestedAt(v time.Time) *UserUpdate {
+	_u.mutation.SetVipRequestedAt(v)
+	return _u
+}
+
+// SetNillableVipRequestedAt sets the "vip_requested_at" field if the given value is not nil.
+func (_u *UserUpdate) SetNillableVipRequestedAt(v *time.Time) *UserUpdate {
+	if v != nil {
+		_u.SetVipRequestedAt(*v)
+	}
+	return _u
+}
+
+// ClearVipRequestedAt clears the value of the "vip_requested_at" field.
+func (_u *UserUpdate) ClearVipRequestedAt() *UserUpdate {
+	_u.mutation.ClearVipRequestedAt()
+	return _u
+}
+
 // SetRpmLimit sets the "rpm_limit" field.
 func (_u *UserUpdate) SetRpmLimit(v int) *UserUpdate {
 	_u.mutation.ResetRpmLimit()
@@ -1146,6 +1180,15 @@ func (_u *UserUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.AddedTotalRecharged(); ok {
 		_spec.AddField(user.FieldTotalRecharged, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.VipEnabled(); ok {
+		_spec.SetField(user.FieldVipEnabled, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.VipRequestedAt(); ok {
+		_spec.SetField(user.FieldVipRequestedAt, field.TypeTime, value)
+	}
+	if _u.mutation.VipRequestedAtCleared() {
+		_spec.ClearField(user.FieldVipRequestedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.RpmLimit(); ok {
 		_spec.SetField(user.FieldRpmLimit, field.TypeInt, value)
@@ -2200,6 +2243,40 @@ func (_u *UserUpdateOne) AddTotalRecharged(v float64) *UserUpdateOne {
 	return _u
 }
 
+// SetVipEnabled sets the "vip_enabled" field.
+func (_u *UserUpdateOne) SetVipEnabled(v bool) *UserUpdateOne {
+	_u.mutation.SetVipEnabled(v)
+	return _u
+}
+
+// SetNillableVipEnabled sets the "vip_enabled" field if the given value is not nil.
+func (_u *UserUpdateOne) SetNillableVipEnabled(v *bool) *UserUpdateOne {
+	if v != nil {
+		_u.SetVipEnabled(*v)
+	}
+	return _u
+}
+
+// SetVipRequestedAt sets the "vip_requested_at" field.
+func (_u *UserUpdateOne) SetVipRequestedAt(v time.Time) *UserUpdateOne {
+	_u.mutation.SetVipRequestedAt(v)
+	return _u
+}
+
+// SetNillableVipRequestedAt sets the "vip_requested_at" field if the given value is not nil.
+func (_u *UserUpdateOne) SetNillableVipRequestedAt(v *time.Time) *UserUpdateOne {
+	if v != nil {
+		_u.SetVipRequestedAt(*v)
+	}
+	return _u
+}
+
+// ClearVipRequestedAt clears the value of the "vip_requested_at" field.
+func (_u *UserUpdateOne) ClearVipRequestedAt() *UserUpdateOne {
+	_u.mutation.ClearVipRequestedAt()
+	return _u
+}
+
 // SetRpmLimit sets the "rpm_limit" field.
 func (_u *UserUpdateOne) SetRpmLimit(v int) *UserUpdateOne {
 	_u.mutation.ResetRpmLimit()
@@ -2950,6 +3027,15 @@ func (_u *UserUpdateOne) sqlSave(ctx context.Context) (_node *User, err error) {
 	}
 	if value, ok := _u.mutation.AddedTotalRecharged(); ok {
 		_spec.AddField(user.FieldTotalRecharged, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.VipEnabled(); ok {
+		_spec.SetField(user.FieldVipEnabled, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.VipRequestedAt(); ok {
+		_spec.SetField(user.FieldVipRequestedAt, field.TypeTime, value)
+	}
+	if _u.mutation.VipRequestedAtCleared() {
+		_spec.ClearField(user.FieldVipRequestedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.RpmLimit(); ok {
 		_spec.SetField(user.FieldRpmLimit, field.TypeInt, value)

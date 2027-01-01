@@ -216,8 +216,28 @@ type CostBreakdown struct {
 	CacheReadCost             float64
 	TotalCost                 float64
 	ActualCost                float64 // 应用倍率后的实际费用
+	actualSurcharge           float64 // 已含在 ActualCost 中的搜索和存储费，不参与 VIP 折扣
 	BillingMode               string  // 计费模式（"token"/"per_request"/"image"），由 CalculateCostUnified 填充
 	LongContextBillingApplied bool
+}
+
+func (c *CostBreakdown) addSurcharge(total, actual float64) {
+	c.TotalCost += total
+	c.ActualCost += actual
+	c.actualSurcharge += actual
+}
+
+// Apply the discount once, after resolving the billing mode and any user-specific rate.
+func (c *CostBreakdown) applyVIPTokenDiscount(group *Group, user *User, rate float64) float64 {
+	if c == nil || c.ActualCost <= c.actualSurcharge || (c.BillingMode != "" && c.BillingMode != string(BillingModeToken)) {
+		return rate
+	}
+	factor := group.vipTokenDiscount(user)
+	if factor == 1 {
+		return rate
+	}
+	c.ActualCost = (c.ActualCost-c.actualSurcharge)*factor + c.actualSurcharge
+	return rate * factor
 }
 
 func applyCostBreakdownMultiplier(cost *CostBreakdown, multiplier float64) {

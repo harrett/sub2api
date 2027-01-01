@@ -735,6 +735,9 @@ func (d inflightEstimateDeps) estimateOne(ctx context.Context, apiKey *APIKey, m
 			cost = maxPerRequestPrice(resolved) * float64(units) * rate
 		} else if req.Kind != InflightEstimatePerRequest {
 			cost = tokenCost()
+			if apiKey != nil && apiKey.Group != nil && !apiKey.Group.IsSubscriptionType() {
+				cost *= apiKey.Group.vipTokenDiscount(apiKey.User)
+			}
 		}
 	}
 	if req.SearchCalls > 0 {

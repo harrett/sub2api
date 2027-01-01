@@ -14,7 +14,7 @@ import (
 	"github.com/dgraph-io/ristretto"
 )
 
-const apiKeyAuthSnapshotVersion = 29 // v29: group image_price_8k
+const apiKeyAuthSnapshotVersion = 30 // v30: VIP user and group pricing
 
 type apiKeyAuthCacheConfig struct {
 	l1Size        int
@@ -365,6 +365,7 @@ func (s *APIKeyService) snapshotFromAPIKey(ctx context.Context, apiKey *APIKey) 
 			BalanceNotifyThreshold:     apiKey.User.BalanceNotifyThreshold,
 			BalanceNotifyExtraEmails:   apiKey.User.BalanceNotifyExtraEmails,
 			TotalRecharged:             apiKey.User.TotalRecharged,
+			VIPEnabled:                 apiKey.User.VIPEnabled,
 			RPMLimit:                   apiKey.User.RPMLimit,
 		},
 	}
@@ -387,6 +388,7 @@ func (s *APIKeyService) snapshotFromAPIKey(ctx context.Context, apiKey *APIKey) 
 			Status:                          apiKey.Group.Status,
 			SubscriptionType:                apiKey.Group.SubscriptionType,
 			RateMultiplier:                  apiKey.Group.RateMultiplier,
+			VIPRateMultiplier:               apiKey.Group.VIPRateMultiplier,
 			DailyLimitUSD:                   apiKey.Group.DailyLimitUSD,
 			WeeklyLimitUSD:                  apiKey.Group.WeeklyLimitUSD,
 			MonthlyLimitUSD:                 apiKey.Group.MonthlyLimitUSD,
@@ -479,6 +481,7 @@ func (s *APIKeyService) snapshotToAPIKey(key string, snapshot *APIKeyAuthSnapsho
 			BalanceNotifyThreshold:      snapshot.User.BalanceNotifyThreshold,
 			BalanceNotifyExtraEmails:    snapshot.User.BalanceNotifyExtraEmails,
 			TotalRecharged:              snapshot.User.TotalRecharged,
+			VIPEnabled:                  snapshot.User.VIPEnabled,
 			RPMLimit:                    snapshot.User.RPMLimit,
 			UserGroupRPMOverride:        snapshot.User.UserGroupRPMOverride,
 			UserGroupRPMOverrideGroupID: snapshot.User.UserGroupRPMOverrideGroupID,
@@ -494,6 +497,7 @@ func (s *APIKeyService) snapshotToAPIKey(key string, snapshot *APIKeyAuthSnapsho
 			Hydrated:                        true,
 			SubscriptionType:                snapshot.Group.SubscriptionType,
 			RateMultiplier:                  snapshot.Group.RateMultiplier,
+			VIPRateMultiplier:               snapshot.Group.VIPRateMultiplier,
 			DailyLimitUSD:                   snapshot.Group.DailyLimitUSD,
 			WeeklyLimitUSD:                  snapshot.Group.WeeklyLimitUSD,
 			MonthlyLimitUSD:                 snapshot.Group.MonthlyLimitUSD,

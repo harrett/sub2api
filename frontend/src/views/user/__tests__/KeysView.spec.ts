@@ -4,9 +4,11 @@ import { nextTick } from 'vue'
 
 import type { ApiKey } from '@/types'
 import { keysAPI } from '@/api'
+import zh from '@/i18n/locales/zh/dashboard'
 import KeysView from '../KeysView.vue'
 
 const {
+  authUser,
   listKeys,
   updateKey,
   getPublicSettings,
@@ -19,6 +21,7 @@ const {
   isCurrentStep,
   nextStep,
 } = vi.hoisted(() => ({
+  authUser: { vip_enabled: false },
   listKeys: vi.fn(),
   updateKey: vi.fn(),
   getPublicSettings: vi.fn(),
@@ -45,6 +48,8 @@ const messages: Record<string, string> = {
   'keys.created': 'Created',
   'keys.expiresAt': 'Expires',
   'keys.group': 'Group',
+  'keys.vipDiscount': zh.keys.vipDiscount,
+  'keys.vipDiscountOffer': zh.keys.vipDiscountOffer,
   'keys.id': 'ID',
   'keys.currentConcurrency': 'Current Concurrency',
   'keys.lastUsedAt': 'Last Used',
@@ -88,6 +93,7 @@ vi.mock('@/stores/app', () => ({
 vi.mock('@/stores/auth', () => ({
   useAuthStore: () => ({
     isAdmin: false,
+    user: authUser,
   }),
 }))
 
@@ -109,7 +115,7 @@ vi.mock('vue-i18n', async () => {
   return {
     ...actual,
     useI18n: () => ({
-      t: (key: string) => messages[key] ?? key,
+      t: (key: string, params?: { rate: number }) => (messages[key] ?? key).replace('{rate}', String(params?.rate)),
     }),
   }
 })
@@ -179,6 +185,7 @@ const DataTableStub = {
           <slot name="cell-id" :value="row.id" :row="row" />
         </div>
         <slot name="cell-name" :value="row.name" :row="row" />
+        <slot name="cell-group" :row="row" />
         <slot name="cell-actions" :row="row" />
         <div data-test="current-concurrency">
           <slot name="cell-current_concurrency" :value="row.current_concurrency" :row="row" />
@@ -250,8 +257,7 @@ const mountView = async () => {
         UseKeyModal: true,
         BulkEditKeysModal: true,
         EndpointPopover: true,
-        GroupBadge: true,
-        GroupOptionItem: true,
+        PlatformIcon: true,
         Teleport: true,
       },
     },
@@ -278,6 +284,7 @@ const getButtonByText = (wrapper: VueWrapper, text: string) => {
 describe('user KeysView column settings', () => {
   beforeEach(() => {
     localStorage.clear()
+    authUser.vip_enabled = false
 
     listKeys.mockReset()
     updateKey.mockReset()
@@ -304,6 +311,32 @@ describe('user KeysView column settings', () => {
     getAvailableGroups.mockResolvedValue([])
     getUserGroupRates.mockResolvedValue({})
     isCurrentStep.mockReturnValue(false)
+  })
+
+  it.each([
+    [true, 'standard', 0.8, false, 'VIP 折上折 ×0.8'],
+    [false, 'standard', 0.8, false, '开通 VIP 享折上折 ×0.8'],
+    [true, 'subscription', 0.8, false, ''],
+    [true, 'standard', 0, false, ''],
+    [true, 'standard', 1.5, false, ''],
+    [true, 'standard', 0.8, true, ''],
+  ] as const)('shows the VIP offer in both key group labels (vip=%s, %s, rate=%s, hidden=%s)', async (vip, type, rate, hidden, expected) => {
+    authUser.vip_enabled = vip
+    const group = { id: 1, name: 'Chat', platform: 'openai', subscription_type: type, rate_multiplier: 0.2, vip_rate_multiplier: rate }
+    listKeys.mockResolvedValueOnce({ items: [{ ...createApiKey(), group_id: 1, group }], total: 1 })
+    getAvailableGroups.mockResolvedValue([group])
+    getUserGroupRates.mockResolvedValue({ 1: 0.15 })
+    getPublicSettings.mockResolvedValue({ hide_key_rate_multiplier: hidden })
+    const wrapper = await mountView()
+    const row = getButtonByText(wrapper, 'keys.selectGroup')
+    await row.trigger('click')
+    const option = wrapper.getComponent({ name: 'GroupOptionItem' })
+    for (const item of [row, option]) {
+      expect(item.text().includes('0.15x')).toBe(!hidden)
+      if (expected) expect(item.get('[title="vip.billingScope"]').text()).toBe(expected)
+      else expect(item.text()).not.toContain('VIP')
+    }
+    wrapper.unmount()
   })
 
   it.each([

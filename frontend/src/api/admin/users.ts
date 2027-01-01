@@ -56,6 +56,8 @@ export interface BatchUpdateUserLimitsResponse {
   affected: number
 }
 
+export type UserVIPStatus = 'enabled' | 'pending' | 'none'
+
 /**
  * List all users with pagination
  * @param page - Page number (default: 1)
@@ -69,6 +71,7 @@ export async function list(
   pageSize: number = 20,
   filters?: {
     status?: 'active' | 'disabled'
+    vip_status?: UserVIPStatus
     role?: 'admin' | 'user'
     search?: string
     group_name?: string         // fuzzy filter by allowed group name
@@ -87,6 +90,7 @@ export async function list(
     page,
     page_size: pageSize,
     status: filters?.status,
+    vip_status: filters?.vip_status,
     role: filters?.role,
     search: filters?.search,
     group_name: filters?.group_name,

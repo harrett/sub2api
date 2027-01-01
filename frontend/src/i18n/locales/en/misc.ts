@@ -1,5 +1,26 @@
 export default {
 
+  vip: {
+    title: 'VIP User',
+    badge: 'VIP User',
+    approved: 'Active',
+    reviewing: 'Under review',
+    notActivated: 'Not active',
+    discountTitle: 'VIP · Up to 50% extra off',
+    discountExample: 'For example, an extra 20% off a 0.2x rate brings it to 0.16x. Check each group for its VIP discount.',
+    billingScope: 'VIP members get an extra discount on top of their group or personal rate for chat tokens paid from their balance. Subscriptions, images, video, voice, per-request, search, and storage charges are excluded.',
+    eligibilityTitle: 'Eligibility',
+    redeemedBalanceRule: 'Total redeemed balance reaches {amount} in site balance units',
+    manualReview: 'Requests are reviewed manually. Eligibility uses the sum of redeemed balance records.',
+    progress: 'Current redeemed balance total {amount}',
+    notEligible: 'You can submit a request after redeemed balance reaches {amount}.',
+    pending: 'Your request was submitted and is waiting for administrator review.',
+    request: 'Request VIP',
+    submitting: 'Submitting...',
+    requested: 'VIP request submitted',
+    requestFailed: 'Failed to submit VIP request'
+  },
+
   // Subscription Progress (Header component)
   subscriptionProgress: {
     title: 'My Subscriptions',

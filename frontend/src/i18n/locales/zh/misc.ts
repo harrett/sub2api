@@ -1,5 +1,26 @@
 export default {
 
+  vip: {
+    title: 'VIP 用户',
+    badge: 'VIP 用户',
+    approved: '已开通',
+    reviewing: '审核中',
+    notActivated: '未开通',
+    discountTitle: 'VIP 折上折 · 5折起',
+    discountExample: '例如，原倍率为 0.2x，VIP 再打 8 折后按 0.16x 计费。具体折扣以各分组标注为准。',
+    billingScope: '用余额支付聊天 Token 时，VIP 用户可在分组倍率或个人专属倍率上再享折扣。订阅、图片、视频、语音、按次、搜索和存储费用不参与折扣。',
+    eligibilityTitle: '申请条件',
+    redeemedBalanceRule: '累计兑换余额达到 {amount}（站内余额单位）',
+    manualReview: '提交后由管理员人工审核，达标金额按兑换记录中的余额总和计算。',
+    progress: '当前累计兑换余额 {amount}',
+    notEligible: '累计兑换余额达到 {amount} 后才可以提交申请。',
+    pending: '申请已提交，请等待管理员审核。',
+    request: '申请 VIP',
+    submitting: '提交中...',
+    requested: 'VIP 申请已提交',
+    requestFailed: 'VIP 申请提交失败'
+  },
+
   // Subscription Progress (Header component)
   subscriptionProgress: {
     title: '我的订阅',

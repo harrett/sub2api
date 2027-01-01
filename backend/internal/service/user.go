@@ -54,6 +54,9 @@ type User struct {
 	BalanceNotifyThreshold     *float64
 	BalanceNotifyExtraEmails   []NotifyEmailEntry
 	TotalRecharged             float64
+	VIPEnabled                 bool
+	VIPRequestedAt             *time.Time
+	VIPEligibility             *VIPEligibility
 
 	// RPMLimit 用户级每分钟请求数上限（0 = 不限制）。仅在所用分组未设置 rpm_limit
 	// 且该 (用户, 分组) 无 rpm_override 时作为全局兜底生效，计数键 rpm:u:{userID}:{min}。
@@ -69,6 +72,13 @@ type User struct {
 
 	APIKeys       []APIKey
 	Subscriptions []UserSubscription
+}
+
+// VIPEligibility is the server-calculated progress used to decide whether a
+// user may submit a VIP review request.
+type VIPEligibility struct {
+	TotalRedeemedBalance float64 `json:"total_redeemed_balance"`
+	Eligible             bool    `json:"eligible"`
 }
 
 func (u *User) IsAdmin() bool {

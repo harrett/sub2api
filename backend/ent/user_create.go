@@ -355,6 +355,34 @@ func (_c *UserCreate) SetNillableTotalRecharged(v *float64) *UserCreate {
 	return _c
 }
 
+// SetVipEnabled sets the "vip_enabled" field.
+func (_c *UserCreate) SetVipEnabled(v bool) *UserCreate {
+	_c.mutation.SetVipEnabled(v)
+	return _c
+}
+
+// SetNillableVipEnabled sets the "vip_enabled" field if the given value is not nil.
+func (_c *UserCreate) SetNillableVipEnabled(v *bool) *UserCreate {
+	if v != nil {
+		_c.SetVipEnabled(*v)
+	}
+	return _c
+}
+
+// SetVipRequestedAt sets the "vip_requested_at" field.
+func (_c *UserCreate) SetVipRequestedAt(v time.Time) *UserCreate {
+	_c.mutation.SetVipRequestedAt(v)
+	return _c
+}
+
+// SetNillableVipRequestedAt sets the "vip_requested_at" field if the given value is not nil.
+func (_c *UserCreate) SetNillableVipRequestedAt(v *time.Time) *UserCreate {
+	if v != nil {
+		_c.SetVipRequestedAt(*v)
+	}
+	return _c
+}
+
 // SetRpmLimit sets the "rpm_limit" field.
 func (_c *UserCreate) SetRpmLimit(v int) *UserCreate {
 	_c.mutation.SetRpmLimit(v)
@@ -686,6 +714,10 @@ func (_c *UserCreate) defaults() error {
 		v := user.DefaultTotalRecharged
 		_c.mutation.SetTotalRecharged(v)
 	}
+	if _, ok := _c.mutation.VipEnabled(); !ok {
+		v := user.DefaultVipEnabled
+		_c.mutation.SetVipEnabled(v)
+	}
 	if _, ok := _c.mutation.RpmLimit(); !ok {
 		v := user.DefaultRpmLimit
 		_c.mutation.SetRpmLimit(v)
@@ -778,6 +810,9 @@ func (_c *UserCreate) check() error {
 	}
 	if _, ok := _c.mutation.TotalRecharged(); !ok {
 		return &ValidationError{Name: "total_recharged", err: errors.New(`ent: missing required field "User.total_recharged"`)}
+	}
+	if _, ok := _c.mutation.VipEnabled(); !ok {
+		return &ValidationError{Name: "vip_enabled", err: errors.New(`ent: missing required field "User.vip_enabled"`)}
 	}
 	if _, ok := _c.mutation.RpmLimit(); !ok {
 		return &ValidationError{Name: "rpm_limit", err: errors.New(`ent: missing required field "User.rpm_limit"`)}
@@ -904,6 +939,14 @@ func (_c *UserCreate) createSpec() (*User, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.TotalRecharged(); ok {
 		_spec.SetField(user.FieldTotalRecharged, field.TypeFloat64, value)
 		_node.TotalRecharged = value
+	}
+	if value, ok := _c.mutation.VipEnabled(); ok {
+		_spec.SetField(user.FieldVipEnabled, field.TypeBool, value)
+		_node.VipEnabled = value
+	}
+	if value, ok := _c.mutation.VipRequestedAt(); ok {
+		_spec.SetField(user.FieldVipRequestedAt, field.TypeTime, value)
+		_node.VipRequestedAt = &value
 	}
 	if value, ok := _c.mutation.RpmLimit(); ok {
 		_spec.SetField(user.FieldRpmLimit, field.TypeInt, value)
@@ -1531,6 +1574,36 @@ func (u *UserUpsert) AddTotalRecharged(v float64) *UserUpsert {
 	return u
 }
 
+// SetVipEnabled sets the "vip_enabled" field.
+func (u *UserUpsert) SetVipEnabled(v bool) *UserUpsert {
+	u.Set(user.FieldVipEnabled, v)
+	return u
+}
+
+// UpdateVipEnabled sets the "vip_enabled" field to the value that was provided on create.
+func (u *UserUpsert) UpdateVipEnabled() *UserUpsert {
+	u.SetExcluded(user.FieldVipEnabled)
+	return u
+}
+
+// SetVipRequestedAt sets the "vip_requested_at" field.
+func (u *UserUpsert) SetVipRequestedAt(v time.Time) *UserUpsert {
+	u.Set(user.FieldVipRequestedAt, v)
+	return u
+}
+
+// UpdateVipRequestedAt sets the "vip_requested_at" field to the value that was provided on create.
+func (u *UserUpsert) UpdateVipRequestedAt() *UserUpsert {
+	u.SetExcluded(user.FieldVipRequestedAt)
+	return u
+}
+
+// ClearVipRequestedAt clears the value of the "vip_requested_at" field.
+func (u *UserUpsert) ClearVipRequestedAt() *UserUpsert {
+	u.SetNull(user.FieldVipRequestedAt)
+	return u
+}
+
 // SetRpmLimit sets the "rpm_limit" field.
 func (u *UserUpsert) SetRpmLimit(v int) *UserUpsert {
 	u.Set(user.FieldRpmLimit, v)
@@ -1990,6 +2063,41 @@ func (u *UserUpsertOne) AddTotalRecharged(v float64) *UserUpsertOne {
 func (u *UserUpsertOne) UpdateTotalRecharged() *UserUpsertOne {
 	return u.Update(func(s *UserUpsert) {
 		s.UpdateTotalRecharged()
+	})
+}
+
+// SetVipEnabled sets the "vip_enabled" field.
+func (u *UserUpsertOne) SetVipEnabled(v bool) *UserUpsertOne {
+	return u.Update(func(s *UserUpsert) {
+		s.SetVipEnabled(v)
+	})
+}
+
+// UpdateVipEnabled sets the "vip_enabled" field to the value that was provided on create.
+func (u *UserUpsertOne) UpdateVipEnabled() *UserUpsertOne {
+	return u.Update(func(s *UserUpsert) {
+		s.UpdateVipEnabled()
+	})
+}
+
+// SetVipRequestedAt sets the "vip_requested_at" field.
+func (u *UserUpsertOne) SetVipRequestedAt(v time.Time) *UserUpsertOne {
+	return u.Update(func(s *UserUpsert) {
+		s.SetVipRequestedAt(v)
+	})
+}
+
+// UpdateVipRequestedAt sets the "vip_requested_at" field to the value that was provided on create.
+func (u *UserUpsertOne) UpdateVipRequestedAt() *UserUpsertOne {
+	return u.Update(func(s *UserUpsert) {
+		s.UpdateVipRequestedAt()
+	})
+}
+
+// ClearVipRequestedAt clears the value of the "vip_requested_at" field.
+func (u *UserUpsertOne) ClearVipRequestedAt() *UserUpsertOne {
+	return u.Update(func(s *UserUpsert) {
+		s.ClearVipRequestedAt()
 	})
 }
 
@@ -2621,6 +2729,41 @@ func (u *UserUpsertBulk) AddTotalRecharged(v float64) *UserUpsertBulk {
 func (u *UserUpsertBulk) UpdateTotalRecharged() *UserUpsertBulk {
 	return u.Update(func(s *UserUpsert) {
 		s.UpdateTotalRecharged()
+	})
+}
+
+// SetVipEnabled sets the "vip_enabled" field.
+func (u *UserUpsertBulk) SetVipEnabled(v bool) *UserUpsertBulk {
+	return u.Update(func(s *UserUpsert) {
+		s.SetVipEnabled(v)
+	})
+}
+
+// UpdateVipEnabled sets the "vip_enabled" field to the value that was provided on create.
+func (u *UserUpsertBulk) UpdateVipEnabled() *UserUpsertBulk {
+	return u.Update(func(s *UserUpsert) {
+		s.UpdateVipEnabled()
+	})
+}
+
+// SetVipRequestedAt sets the "vip_requested_at" field.
+func (u *UserUpsertBulk) SetVipRequestedAt(v time.Time) *UserUpsertBulk {
+	return u.Update(func(s *UserUpsert) {
+		s.SetVipRequestedAt(v)
+	})
+}
+
+// UpdateVipRequestedAt sets the "vip_requested_at" field to the value that was provided on create.
+func (u *UserUpsertBulk) UpdateVipRequestedAt() *UserUpsertBulk {
+	return u.Update(func(s *UserUpsert) {
+		s.UpdateVipRequestedAt()
+	})
+}
+
+// ClearVipRequestedAt clears the value of the "vip_requested_at" field.
+func (u *UserUpsertBulk) ClearVipRequestedAt() *UserUpsertBulk {
+	return u.Update(func(s *UserUpsert) {
+		s.ClearVipRequestedAt()
 	})
 }
 

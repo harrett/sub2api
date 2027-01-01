@@ -34,6 +34,7 @@ type userRepository struct {
 }
 
 var _ service.RedeemUserAdjustmentRepository = (*userRepository)(nil)
+var _ service.VIPEligibilityReader = (*userRepository)(nil)
 
 func NewUserRepository(client *dbent.Client, sqlDB *sql.DB) service.UserRepository {
 	return newUserRepositoryWithSQL(client, sqlDB)
@@ -194,6 +195,40 @@ func (r *userRepository) GetByID(ctx context.Context, id int64) (*service.User, 
 	return out, nil
 }
 
+// GetVIPEligibility calculates VIP qualification from the user's redeemed
+// positive balance codes.
+func (r *userRepository) GetVIPEligibility(ctx context.Context, userID int64) (*service.VIPEligibility, error) {
+	if r.sql == nil {
+		return nil, fmt.Errorf("sql executor is not configured")
+	}
+	const query = `
+		SELECT COALESCE(SUM(value), 0)::double precision AS total_redeemed_balance
+		FROM redeem_codes
+		WHERE used_by = $1
+		  AND value > 0
+		  AND type IN ('balance', 'admin_balance')`
+
+	rows, err := r.sql.QueryContext(ctx, query, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	if !rows.Next() {
+		if err := rows.Err(); err != nil {
+			return nil, err
+		}
+		return nil, fmt.Errorf("VIP eligibility query returned no rows")
+	}
+	var totalRedeemedBalance float64
+	if err := rows.Scan(&totalRedeemedBalance); err != nil {
+		return nil, err
+	}
+	return &service.VIPEligibility{
+		TotalRedeemedBalance: totalRedeemedBalance,
+		Eligible:             totalRedeemedBalance >= service.VIPRedeemedBalanceThreshold,
+	}, nil
+}
+
 func (r *userRepository) GetByIDIncludeDeleted(ctx context.Context, id int64) (*service.User, error) {
 	ctx = mixins.SkipSoftDelete(ctx)
 	m, err := r.client.User.Query().Where(dbuser.IDEQ(id)).Only(ctx)
@@ -320,6 +355,15 @@ func (r *userRepository) Update(ctx context.Context, userIn *service.User, field
 	}
 	if fields.RestrictPublicGroups {
 		updateOp = updateOp.SetRestrictPublicGroups(userIn.RestrictPublicGroups)
+	}
+	if fields.VIPEnabled {
+		updateOp = updateOp.SetVipEnabled(userIn.VIPEnabled)
+	}
+	if fields.VIPRequestedAt {
+		updateOp = updateOp.SetNillableVipRequestedAt(userIn.VIPRequestedAt)
+		if userIn.VIPRequestedAt == nil {
+			updateOp = updateOp.ClearVipRequestedAt()
+		}
 	}
 	if fields.BalanceNotifySettings {
 		updateOp = updateOp.
@@ -547,6 +591,14 @@ func (r *userRepository) ListWithFilters(ctx context.Context, params pagination.
 
 	if filters.Status != "" {
 		q = q.Where(dbuser.StatusEQ(filters.Status))
+	}
+	switch filters.VIPStatus {
+	case service.VIPStatusEnabled:
+		q = q.Where(dbuser.VipEnabled(true))
+	case service.VIPStatusPending:
+		q = q.Where(dbuser.VipEnabled(false), dbuser.VipRequestedAtNotNil())
+	case service.VIPStatusNone:
+		q = q.Where(dbuser.VipEnabled(false), dbuser.VipRequestedAtIsNil())
 	}
 	if filters.Role != "" {
 		q = q.Where(dbuser.RoleEQ(filters.Role))
@@ -1620,6 +1672,8 @@ func applyUserEntityToService(dst *service.User, src *dbent.User) {
 	dst.LastActiveAt = src.LastActiveAt
 	dst.CreatedAt = src.CreatedAt
 	dst.UpdatedAt = src.UpdatedAt
+	dst.VIPEnabled = src.VipEnabled
+	dst.VIPRequestedAt = src.VipRequestedAt
 }
 
 func userSignupSourceOrDefault(signupSource string) string {

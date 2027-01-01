@@ -175,6 +175,16 @@ func TotalRecharged(v float64) predicate.User {
 	return predicate.User(sql.FieldEQ(FieldTotalRecharged, v))
 }
 
+// VipEnabled applies equality check predicate on the "vip_enabled" field. It's identical to VipEnabledEQ.
+func VipEnabled(v bool) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldVipEnabled, v))
+}
+
+// VipRequestedAt applies equality check predicate on the "vip_requested_at" field. It's identical to VipRequestedAtEQ.
+func VipRequestedAt(v time.Time) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldVipRequestedAt, v))
+}
+
 // RpmLimit applies equality check predicate on the "rpm_limit" field. It's identical to RpmLimitEQ.
 func RpmLimit(v int) predicate.User {
 	return predicate.User(sql.FieldEQ(FieldRpmLimit, v))
@@ -1358,6 +1368,66 @@ func TotalRechargedLT(v float64) predicate.User {
 // TotalRechargedLTE applies the LTE predicate on the "total_recharged" field.
 func TotalRechargedLTE(v float64) predicate.User {
 	return predicate.User(sql.FieldLTE(FieldTotalRecharged, v))
+}
+
+// VipEnabledEQ applies the EQ predicate on the "vip_enabled" field.
+func VipEnabledEQ(v bool) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldVipEnabled, v))
+}
+
+// VipEnabledNEQ applies the NEQ predicate on the "vip_enabled" field.
+func VipEnabledNEQ(v bool) predicate.User {
+	return predicate.User(sql.FieldNEQ(FieldVipEnabled, v))
+}
+
+// VipRequestedAtEQ applies the EQ predicate on the "vip_requested_at" field.
+func VipRequestedAtEQ(v time.Time) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldVipRequestedAt, v))
+}
+
+// VipRequestedAtNEQ applies the NEQ predicate on the "vip_requested_at" field.
+func VipRequestedAtNEQ(v time.Time) predicate.User {
+	return predicate.User(sql.FieldNEQ(FieldVipRequestedAt, v))
+}
+
+// VipRequestedAtIn applies the In predicate on the "vip_requested_at" field.
+func VipRequestedAtIn(vs ...time.Time) predicate.User {
+	return predicate.User(sql.FieldIn(FieldVipRequestedAt, vs...))
+}
+
+// VipRequestedAtNotIn applies the NotIn predicate on the "vip_requested_at" field.
+func VipRequestedAtNotIn(vs ...time.Time) predicate.User {
+	return predicate.User(sql.FieldNotIn(FieldVipRequestedAt, vs...))
+}
+
+// VipRequestedAtGT applies the GT predicate on the "vip_requested_at" field.
+func VipRequestedAtGT(v time.Time) predicate.User {
+	return predicate.User(sql.FieldGT(FieldVipRequestedAt, v))
+}
+
+// VipRequestedAtGTE applies the GTE predicate on the "vip_requested_at" field.
+func VipRequestedAtGTE(v time.Time) predicate.User {
+	return predicate.User(sql.FieldGTE(FieldVipRequestedAt, v))
+}
+
+// VipRequestedAtLT applies the LT predicate on the "vip_requested_at" field.
+func VipRequestedAtLT(v time.Time) predicate.User {
+	return predicate.User(sql.FieldLT(FieldVipRequestedAt, v))
+}
+
+// VipRequestedAtLTE applies the LTE predicate on the "vip_requested_at" field.
+func VipRequestedAtLTE(v time.Time) predicate.User {
+	return predicate.User(sql.FieldLTE(FieldVipRequestedAt, v))
+}
+
+// VipRequestedAtIsNil applies the IsNil predicate on the "vip_requested_at" field.
+func VipRequestedAtIsNil() predicate.User {
+	return predicate.User(sql.FieldIsNull(FieldVipRequestedAt))
+}
+
+// VipRequestedAtNotNil applies the NotNil predicate on the "vip_requested_at" field.
+func VipRequestedAtNotNil() predicate.User {
+	return predicate.User(sql.FieldNotNull(FieldVipRequestedAt))
 }
 
 // RpmLimitEQ applies the EQ predicate on the "rpm_limit" field.

@@ -11,7 +11,7 @@
         :platform="platform"
         :subscription-type="subscriptionType"
         :show-rate="false"
-        class="groupOptionItemBadge"
+        class="groupOptionItemBadge max-w-full"
       />
       <!-- Row 2: description with top spacing -->
       <span
@@ -34,6 +34,13 @@
           <template v-else>
             {{ rateMultiplier }}x {{ t('admin.groups.rateLabel') }}
           </template>
+        </span>
+        <span
+          v-if="vipDiscountLabel"
+          class="inline-flex whitespace-nowrap rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700 dark:bg-amber-900/30 dark:text-amber-300"
+          :title="t('vip.billingScope')"
+        >
+          {{ vipDiscountLabel }}
         </span>
         <span
           v-if="showRate && hasPeakRate"
@@ -74,6 +81,7 @@ interface Props {
   subscriptionType?: SubscriptionType
   rateMultiplier?: number
   userRateMultiplier?: number | null
+  vipDiscountLabel?: string
   peakRateEnabled?: boolean
   peakStart?: string
   peakEnd?: string

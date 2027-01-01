@@ -26788,6 +26788,8 @@ type GroupMutation struct {
 	i18n                                    *domain.GroupI18n
 	rate_multiplier                         *float64
 	addrate_multiplier                      *float64
+	vip_rate_multiplier                     *float64
+	addvip_rate_multiplier                  *float64
 	peak_rate_enabled                       *bool
 	peak_start                              *string
 	peak_end                                *string
@@ -27305,6 +27307,62 @@ func (m *GroupMutation) AddedRateMultiplier() (r float64, exists bool) {
 func (m *GroupMutation) ResetRateMultiplier() {
 	m.rate_multiplier = nil
 	m.addrate_multiplier = nil
+}
+
+// SetVipRateMultiplier sets the "vip_rate_multiplier" field.
+func (m *GroupMutation) SetVipRateMultiplier(f float64) {
+	m.vip_rate_multiplier = &f
+	m.addvip_rate_multiplier = nil
+}
+
+// VipRateMultiplier returns the value of the "vip_rate_multiplier" field in the mutation.
+func (m *GroupMutation) VipRateMultiplier() (r float64, exists bool) {
+	v := m.vip_rate_multiplier
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldVipRateMultiplier returns the old "vip_rate_multiplier" field's value of the Group entity.
+// If the Group object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GroupMutation) OldVipRateMultiplier(ctx context.Context) (v float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldVipRateMultiplier is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldVipRateMultiplier requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldVipRateMultiplier: %w", err)
+	}
+	return oldValue.VipRateMultiplier, nil
+}
+
+// AddVipRateMultiplier adds f to the "vip_rate_multiplier" field.
+func (m *GroupMutation) AddVipRateMultiplier(f float64) {
+	if m.addvip_rate_multiplier != nil {
+		*m.addvip_rate_multiplier += f
+	} else {
+		m.addvip_rate_multiplier = &f
+	}
+}
+
+// AddedVipRateMultiplier returns the value that was added to the "vip_rate_multiplier" field in this mutation.
+func (m *GroupMutation) AddedVipRateMultiplier() (r float64, exists bool) {
+	v := m.addvip_rate_multiplier
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetVipRateMultiplier resets all changes to the "vip_rate_multiplier" field.
+func (m *GroupMutation) ResetVipRateMultiplier() {
+	m.vip_rate_multiplier = nil
+	m.addvip_rate_multiplier = nil
 }
 
 // SetPeakRateEnabled sets the "peak_rate_enabled" field.
@@ -30917,7 +30975,7 @@ func (m *GroupMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *GroupMutation) Fields() []string {
-	fields := make([]string, 0, 70)
+	fields := make([]string, 0, 71)
 	if m.created_at != nil {
 		fields = append(fields, group.FieldCreatedAt)
 	}
@@ -30938,6 +30996,9 @@ func (m *GroupMutation) Fields() []string {
 	}
 	if m.rate_multiplier != nil {
 		fields = append(fields, group.FieldRateMultiplier)
+	}
+	if m.vip_rate_multiplier != nil {
+		fields = append(fields, group.FieldVipRateMultiplier)
 	}
 	if m.peak_rate_enabled != nil {
 		fields = append(fields, group.FieldPeakRateEnabled)
@@ -31150,6 +31211,8 @@ func (m *GroupMutation) Field(name string) (ent.Value, bool) {
 		return m.I18n()
 	case group.FieldRateMultiplier:
 		return m.RateMultiplier()
+	case group.FieldVipRateMultiplier:
+		return m.VipRateMultiplier()
 	case group.FieldPeakRateEnabled:
 		return m.PeakRateEnabled()
 	case group.FieldPeakStart:
@@ -31299,6 +31362,8 @@ func (m *GroupMutation) OldField(ctx context.Context, name string) (ent.Value, e
 		return m.OldI18n(ctx)
 	case group.FieldRateMultiplier:
 		return m.OldRateMultiplier(ctx)
+	case group.FieldVipRateMultiplier:
+		return m.OldVipRateMultiplier(ctx)
 	case group.FieldPeakRateEnabled:
 		return m.OldPeakRateEnabled(ctx)
 	case group.FieldPeakStart:
@@ -31482,6 +31547,13 @@ func (m *GroupMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetRateMultiplier(v)
+		return nil
+	case group.FieldVipRateMultiplier:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetVipRateMultiplier(v)
 		return nil
 	case group.FieldPeakRateEnabled:
 		v, ok := value.(bool)
@@ -31935,6 +32007,9 @@ func (m *GroupMutation) AddedFields() []string {
 	if m.addrate_multiplier != nil {
 		fields = append(fields, group.FieldRateMultiplier)
 	}
+	if m.addvip_rate_multiplier != nil {
+		fields = append(fields, group.FieldVipRateMultiplier)
+	}
 	if m.addpeak_rate_multiplier != nil {
 		fields = append(fields, group.FieldPeakRateMultiplier)
 	}
@@ -32026,6 +32101,8 @@ func (m *GroupMutation) AddedField(name string) (ent.Value, bool) {
 	switch name {
 	case group.FieldRateMultiplier:
 		return m.AddedRateMultiplier()
+	case group.FieldVipRateMultiplier:
+		return m.AddedVipRateMultiplier()
 	case group.FieldPeakRateMultiplier:
 		return m.AddedPeakRateMultiplier()
 	case group.FieldDailyLimitUsd:
@@ -32095,6 +32172,13 @@ func (m *GroupMutation) AddField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddRateMultiplier(v)
+		return nil
+	case group.FieldVipRateMultiplier:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddVipRateMultiplier(v)
 		return nil
 	case group.FieldPeakRateMultiplier:
 		v, ok := value.(float64)
@@ -32473,6 +32557,9 @@ func (m *GroupMutation) ResetField(name string) error {
 		return nil
 	case group.FieldRateMultiplier:
 		m.ResetRateMultiplier()
+		return nil
+	case group.FieldVipRateMultiplier:
+		m.ResetVipRateMultiplier()
 		return nil
 	case group.FieldPeakRateEnabled:
 		m.ResetPeakRateEnabled()
@@ -54338,6 +54425,8 @@ type UserMutation struct {
 	balance_notify_extra_emails   *string
 	total_recharged               *float64
 	addtotal_recharged            *float64
+	vip_enabled                   *bool
+	vip_requested_at              *time.Time
 	rpm_limit                     *int
 	addrpm_limit                  *int
 	clearedFields                 map[string]struct{}
@@ -55529,6 +55618,91 @@ func (m *UserMutation) ResetTotalRecharged() {
 	m.addtotal_recharged = nil
 }
 
+// SetVipEnabled sets the "vip_enabled" field.
+func (m *UserMutation) SetVipEnabled(b bool) {
+	m.vip_enabled = &b
+}
+
+// VipEnabled returns the value of the "vip_enabled" field in the mutation.
+func (m *UserMutation) VipEnabled() (r bool, exists bool) {
+	v := m.vip_enabled
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldVipEnabled returns the old "vip_enabled" field's value of the User entity.
+// If the User object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserMutation) OldVipEnabled(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldVipEnabled is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldVipEnabled requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldVipEnabled: %w", err)
+	}
+	return oldValue.VipEnabled, nil
+}
+
+// ResetVipEnabled resets all changes to the "vip_enabled" field.
+func (m *UserMutation) ResetVipEnabled() {
+	m.vip_enabled = nil
+}
+
+// SetVipRequestedAt sets the "vip_requested_at" field.
+func (m *UserMutation) SetVipRequestedAt(t time.Time) {
+	m.vip_requested_at = &t
+}
+
+// VipRequestedAt returns the value of the "vip_requested_at" field in the mutation.
+func (m *UserMutation) VipRequestedAt() (r time.Time, exists bool) {
+	v := m.vip_requested_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldVipRequestedAt returns the old "vip_requested_at" field's value of the User entity.
+// If the User object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserMutation) OldVipRequestedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldVipRequestedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldVipRequestedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldVipRequestedAt: %w", err)
+	}
+	return oldValue.VipRequestedAt, nil
+}
+
+// ClearVipRequestedAt clears the value of the "vip_requested_at" field.
+func (m *UserMutation) ClearVipRequestedAt() {
+	m.vip_requested_at = nil
+	m.clearedFields[user.FieldVipRequestedAt] = struct{}{}
+}
+
+// VipRequestedAtCleared returns if the "vip_requested_at" field was cleared in this mutation.
+func (m *UserMutation) VipRequestedAtCleared() bool {
+	_, ok := m.clearedFields[user.FieldVipRequestedAt]
+	return ok
+}
+
+// ResetVipRequestedAt resets all changes to the "vip_requested_at" field.
+func (m *UserMutation) ResetVipRequestedAt() {
+	m.vip_requested_at = nil
+	delete(m.clearedFields, user.FieldVipRequestedAt)
+}
+
 // SetRpmLimit sets the "rpm_limit" field.
 func (m *UserMutation) SetRpmLimit(i int) {
 	m.rpm_limit = &i
@@ -56375,7 +56549,7 @@ func (m *UserMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UserMutation) Fields() []string {
-	fields := make([]string, 0, 25)
+	fields := make([]string, 0, 27)
 	if m.created_at != nil {
 		fields = append(fields, user.FieldCreatedAt)
 	}
@@ -56448,6 +56622,12 @@ func (m *UserMutation) Fields() []string {
 	if m.total_recharged != nil {
 		fields = append(fields, user.FieldTotalRecharged)
 	}
+	if m.vip_enabled != nil {
+		fields = append(fields, user.FieldVipEnabled)
+	}
+	if m.vip_requested_at != nil {
+		fields = append(fields, user.FieldVipRequestedAt)
+	}
 	if m.rpm_limit != nil {
 		fields = append(fields, user.FieldRpmLimit)
 	}
@@ -56507,6 +56687,10 @@ func (m *UserMutation) Field(name string) (ent.Value, bool) {
 		return m.BalanceNotifyExtraEmails()
 	case user.FieldTotalRecharged:
 		return m.TotalRecharged()
+	case user.FieldVipEnabled:
+		return m.VipEnabled()
+	case user.FieldVipRequestedAt:
+		return m.VipRequestedAt()
 	case user.FieldRpmLimit:
 		return m.RpmLimit()
 	}
@@ -56566,6 +56750,10 @@ func (m *UserMutation) OldField(ctx context.Context, name string) (ent.Value, er
 		return m.OldBalanceNotifyExtraEmails(ctx)
 	case user.FieldTotalRecharged:
 		return m.OldTotalRecharged(ctx)
+	case user.FieldVipEnabled:
+		return m.OldVipEnabled(ctx)
+	case user.FieldVipRequestedAt:
+		return m.OldVipRequestedAt(ctx)
 	case user.FieldRpmLimit:
 		return m.OldRpmLimit(ctx)
 	}
@@ -56745,6 +56933,20 @@ func (m *UserMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetTotalRecharged(v)
 		return nil
+	case user.FieldVipEnabled:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetVipEnabled(v)
+		return nil
+	case user.FieldVipRequestedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetVipRequestedAt(v)
+		return nil
 	case user.FieldRpmLimit:
 		v, ok := value.(int)
 		if !ok {
@@ -56875,6 +57077,9 @@ func (m *UserMutation) ClearedFields() []string {
 	if m.FieldCleared(user.FieldBalanceNotifyThreshold) {
 		fields = append(fields, user.FieldBalanceNotifyThreshold)
 	}
+	if m.FieldCleared(user.FieldVipRequestedAt) {
+		fields = append(fields, user.FieldVipRequestedAt)
+	}
 	return fields
 }
 
@@ -56906,6 +57111,9 @@ func (m *UserMutation) ClearField(name string) error {
 		return nil
 	case user.FieldBalanceNotifyThreshold:
 		m.ClearBalanceNotifyThreshold()
+		return nil
+	case user.FieldVipRequestedAt:
+		m.ClearVipRequestedAt()
 		return nil
 	}
 	return fmt.Errorf("unknown User nullable field %s", name)
@@ -56986,6 +57194,12 @@ func (m *UserMutation) ResetField(name string) error {
 		return nil
 	case user.FieldTotalRecharged:
 		m.ResetTotalRecharged()
+		return nil
+	case user.FieldVipEnabled:
+		m.ResetVipEnabled()
+		return nil
+	case user.FieldVipRequestedAt:
+		m.ResetVipRequestedAt()
 		return nil
 	case user.FieldRpmLimit:
 		m.ResetRpmLimit()

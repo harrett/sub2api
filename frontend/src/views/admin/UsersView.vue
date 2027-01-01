@@ -48,6 +48,15 @@
               />
             </div>
 
+            <div v-if="visibleFilters.has('vipStatus')" class="w-full sm:w-44">
+              <Select
+                v-model="filters.vipStatus"
+                :aria-label="t('admin.users.vipStatus')"
+                :options="vipStatusOptions"
+                @change="applyFilter"
+              />
+            </div>
+
             <!-- Group Filter (visible when enabled) -->
             <div v-if="visibleFilters.has('group')" class="w-full sm:w-44">
               <Select
@@ -594,6 +603,14 @@
             </div>
           </template>
 
+          <template #cell-vip_enabled="{ row }">
+            <div class="text-xs">
+              <span v-if="row.vip_enabled" class="font-medium text-amber-600 dark:text-amber-300">VIP</span>
+              <span v-else-if="row.vip_requested_at" class="font-medium text-blue-600 dark:text-blue-300">{{ t('admin.users.vipPending') }}</span>
+              <span v-else class="text-gray-400 dark:text-dark-500">—</span>
+            </div>
+          </template>
+
           <template #cell-created_at="{ value }">
             <span class="text-sm text-gray-500 dark:text-dark-400">{{ formatDateTime(value) }}</span>
           </template>
@@ -804,7 +821,7 @@ const { t } = useI18n()
 import { adminAPI } from '@/api/admin'
 import type { AdminUser, AdminGroup, UserAttributeDefinition } from '@/types'
 import type { BatchUserUsageStats } from '@/api/admin/dashboard'
-import type { PlatformQuotaItem } from '@/api/admin/users'
+import type { PlatformQuotaItem, UserVIPStatus } from '@/api/admin/users'
 import type { Column } from '@/components/common/types'
 import type { SelectOption } from '@/components/common/Select.vue'
 import AppLayout from '@/components/layout/AppLayout.vue'
@@ -899,6 +916,7 @@ const allColumns = computed<Column[]>(() => [
   { key: 'usage_antigravity', label: t('admin.users.columns.usageAntigravity'), sortable: false },
   { key: 'concurrency', label: t('admin.users.columns.concurrency'), sortable: true },
   { key: 'status', label: t('admin.users.columns.status'), sortable: true },
+  { key: 'vip_enabled', label: t('admin.users.columns.vip'), sortable: false },
   { key: 'last_active_at', label: t('admin.users.columns.lastActive'), sortable: true },
   { key: 'last_used_at', label: t('admin.users.columns.lastUsed'), sortable: true },
   { key: 'created_at', label: t('admin.users.columns.created'), sortable: true },
@@ -1118,17 +1136,23 @@ const apiKeyGroupFilterOptions = computed(() =>
   }) as SelectOption[]
 )
 
-// Filter values (role, status, and custom attributes)
+const vipStatusOptions = computed(() => [
+  { value: '', label: t('admin.users.allVipStatuses') },
+  { value: 'pending', label: t('admin.users.vipPendingFilter') },
+  { value: 'enabled', label: t('admin.users.vipEnabledFilter') },
+  { value: 'none', label: t('admin.users.vipNoneFilter') }
+])
+
 const filters = reactive({
   role: '',
   status: '',
+  vipStatus: '' as UserVIPStatus | '',
   group: '',  // group name for fuzzy match, '' = all
   apiKeyGroup: null as number | null  // group id bound to the user's API keys, null = all
 })
 const activeAttributeFilters = reactive<Record<number, string>>({})
 
 // Visible filters tracking (which filters are shown in the UI)
-// Keys: 'role', 'status', 'attr_${id}'
 const visibleFilters = reactive<Set<string>>(new Set())
 
 // Dropdown states
@@ -1152,6 +1176,7 @@ const filterableAttributes = computed(() =>
 const builtInFilters = computed(() => [
   { key: 'role', name: t('admin.users.columns.role'), type: 'select' as const },
   { key: 'status', name: t('admin.users.columns.status'), type: 'select' as const },
+  { key: 'vipStatus', name: t('admin.users.vipStatus'), type: 'select' as const },
   { key: 'group', name: t('admin.users.authorizedGroupFilter'), type: 'select' as const },
   { key: 'apiKeyGroup', name: t('admin.users.apiKeyGroupFilter'), type: 'select' as const }
 ])
@@ -1171,6 +1196,9 @@ const loadSavedFilters = () => {
       const parsed = JSON.parse(savedValues)
       if (parsed.role) filters.role = parsed.role
       if (parsed.status) filters.status = parsed.status
+      if (visibleFilters.has('vipStatus') && vipStatusOptions.value.some(o => o.value === parsed.vipStatus)) {
+        filters.vipStatus = parsed.vipStatus
+      }
       if (parsed.group) filters.group = parsed.group
       if (typeof parsed.apiKeyGroup === 'number') filters.apiKeyGroup = parsed.apiKeyGroup
       if (parsed.attributes) {
@@ -1191,6 +1219,7 @@ const saveFiltersToStorage = () => {
     const values = {
       role: filters.role,
       status: filters.status,
+      vipStatus: filters.vipStatus,
       group: filters.group,
       apiKeyGroup: filters.apiKeyGroup,
       attributes: activeAttributeFilters
@@ -1567,6 +1596,7 @@ const loadUsers = async () => {
       {
         role: filters.role as any,
         status: filters.status as any,
+        vip_status: filters.vipStatus || undefined,
         search: searchQuery.value || undefined,
         group_name: filters.group || undefined,
         api_key_group_id: filters.apiKeyGroup ?? undefined,
@@ -1653,12 +1683,13 @@ const getAttributeDefinitionName = (attrId: number): string => {
   return def?.name || String(attrId)
 }
 
-// Toggle a built-in filter (role/status)
+// Toggle a built-in filter
 const toggleBuiltInFilter = (key: string) => {
   if (visibleFilters.has(key)) {
     visibleFilters.delete(key)
     if (key === 'role') filters.role = ''
     if (key === 'status') filters.status = ''
+    if (key === 'vipStatus') filters.vipStatus = ''
     if (key === 'group') filters.group = ''
     if (key === 'apiKeyGroup') filters.apiKeyGroup = null
   } else {
@@ -1666,9 +1697,7 @@ const toggleBuiltInFilter = (key: string) => {
     if (key === 'group') loadAllGroups()
     if (key === 'apiKeyGroup') loadAllGroupsForApiKeyFilter()
   }
-  saveFiltersToStorage()
-  pagination.page = 1
-  loadUsers()
+  applyFilter()
 }
 
 // Toggle a custom attribute filter
@@ -1693,6 +1722,7 @@ const updateAttributeFilter = (attrId: number, value: string) => {
 // Apply filter and save to localStorage
 const applyFilter = () => {
   saveFiltersToStorage()
+  pagination.page = 1
   loadUsers()
 }
 

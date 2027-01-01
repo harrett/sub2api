@@ -85,6 +85,11 @@ func RateMultiplier(v float64) predicate.Group {
 	return predicate.Group(sql.FieldEQ(FieldRateMultiplier, v))
 }
 
+// VipRateMultiplier applies equality check predicate on the "vip_rate_multiplier" field. It's identical to VipRateMultiplierEQ.
+func VipRateMultiplier(v float64) predicate.Group {
+	return predicate.Group(sql.FieldEQ(FieldVipRateMultiplier, v))
+}
+
 // PeakRateEnabled applies equality check predicate on the "peak_rate_enabled" field. It's identical to PeakRateEnabledEQ.
 func PeakRateEnabled(v bool) predicate.Group {
 	return predicate.Group(sql.FieldEQ(FieldPeakRateEnabled, v))
@@ -668,6 +673,46 @@ func RateMultiplierLT(v float64) predicate.Group {
 // RateMultiplierLTE applies the LTE predicate on the "rate_multiplier" field.
 func RateMultiplierLTE(v float64) predicate.Group {
 	return predicate.Group(sql.FieldLTE(FieldRateMultiplier, v))
+}
+
+// VipRateMultiplierEQ applies the EQ predicate on the "vip_rate_multiplier" field.
+func VipRateMultiplierEQ(v float64) predicate.Group {
+	return predicate.Group(sql.FieldEQ(FieldVipRateMultiplier, v))
+}
+
+// VipRateMultiplierNEQ applies the NEQ predicate on the "vip_rate_multiplier" field.
+func VipRateMultiplierNEQ(v float64) predicate.Group {
+	return predicate.Group(sql.FieldNEQ(FieldVipRateMultiplier, v))
+}
+
+// VipRateMultiplierIn applies the In predicate on the "vip_rate_multiplier" field.
+func VipRateMultiplierIn(vs ...float64) predicate.Group {
+	return predicate.Group(sql.FieldIn(FieldVipRateMultiplier, vs...))
+}
+
+// VipRateMultiplierNotIn applies the NotIn predicate on the "vip_rate_multiplier" field.
+func VipRateMultiplierNotIn(vs ...float64) predicate.Group {
+	return predicate.Group(sql.FieldNotIn(FieldVipRateMultiplier, vs...))
+}
+
+// VipRateMultiplierGT applies the GT predicate on the "vip_rate_multiplier" field.
+func VipRateMultiplierGT(v float64) predicate.Group {
+	return predicate.Group(sql.FieldGT(FieldVipRateMultiplier, v))
+}
+
+// VipRateMultiplierGTE applies the GTE predicate on the "vip_rate_multiplier" field.
+func VipRateMultiplierGTE(v float64) predicate.Group {
+	return predicate.Group(sql.FieldGTE(FieldVipRateMultiplier, v))
+}
+
+// VipRateMultiplierLT applies the LT predicate on the "vip_rate_multiplier" field.
+func VipRateMultiplierLT(v float64) predicate.Group {
+	return predicate.Group(sql.FieldLT(FieldVipRateMultiplier, v))
+}
+
+// VipRateMultiplierLTE applies the LTE predicate on the "vip_rate_multiplier" field.
+func VipRateMultiplierLTE(v float64) predicate.Group {
+	return predicate.Group(sql.FieldLTE(FieldVipRateMultiplier, v))
 }
 
 // PeakRateEnabledEQ applies the EQ predicate on the "peak_rate_enabled" field.

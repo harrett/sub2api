@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 
 import type { AdminUser } from '@/types'
+import Select from '@/components/common/Select.vue'
 import UsersView from '../UsersView.vue'
 
 const {
@@ -207,6 +208,31 @@ describe('admin UsersView', () => {
 
   afterEach(() => {
     vi.useRealTimers()
+  })
+
+  it('filters VIP status from page one, restores the selection and clears it when hidden', async () => {
+    localStorage.setItem('user-visible-filters', JSON.stringify(['vipStatus']))
+    localStorage.setItem('user-filter-values', JSON.stringify({ vipStatus: 'pending' }))
+    listUsers.mockResolvedValue({ items: [], total: 22, pages: 2 })
+    const wrapper = mountBulkDeleteView()
+    await flushPromises()
+    const select = wrapper.getComponent(Select)
+    expect(select.props('modelValue')).toBe('pending')
+    expect(listUsers.mock.lastCall?.[2].vip_status).toBe('pending')
+    await wrapper.get('[data-test="next-page"]').trigger('click')
+    expect(listUsers.mock.lastCall?.[0]).toBe(2)
+    select.vm.$emit('update:modelValue', 'enabled')
+    select.vm.$emit('change', 'enabled')
+    await flushPromises()
+    expect(listUsers).toHaveBeenLastCalledWith(1, 20, expect.objectContaining({ vip_status: 'enabled' }), expect.any(Object))
+    expect(JSON.parse(localStorage.getItem('user-filter-values')!).vipStatus).toBe('enabled')
+
+    await wrapper.get('[title="admin.users.filterSettings"]').trigger('click')
+    await wrapper.findAll('button').find(b => b.text() === 'admin.users.vipStatus')!.trigger('click')
+    expect(wrapper.findComponent(Select).exists()).toBe(false)
+    expect(listUsers.mock.lastCall?.[2].vip_status).toBeUndefined()
+    expect(JSON.parse(localStorage.getItem('user-filter-values')!).vipStatus).toBe('')
+    wrapper.unmount()
   })
 
   it('cancels bulk deletion without deleting or clearing selected users', async () => {

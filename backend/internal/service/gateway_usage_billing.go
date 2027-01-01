@@ -963,6 +963,8 @@ func (s *GatewayService) recordUsageCore(ctx context.Context, input *recordUsage
 	billingType := BillingTypeBalance
 	if isSubscriptionBilling {
 		billingType = BillingTypeSubscription
+	} else if result.ImageCount == 0 && result.AudioUsage == nil {
+		multiplier = cost.applyVIPTokenDiscount(apiKey.Group, user, multiplier)
 	}
 
 	// 创建使用日志
@@ -1138,6 +1140,10 @@ func (s *GatewayService) QuoteUsageCost(ctx context.Context, input *RecordUsageI
 	if cost == nil {
 		return 0
 	}
+	isSubscriptionBilling := input.Subscription != nil && input.APIKey.Group != nil && input.APIKey.Group.IsSubscriptionType()
+	if !isSubscriptionBilling && input.Result.ImageCount == 0 && input.Result.AudioUsage == nil {
+		cost.applyVIPTokenDiscount(input.APIKey.Group, user, multiplier)
+	}
 	return cost.ActualCost
 }
 
@@ -1228,8 +1234,7 @@ func (s *GatewayService) calculateRecordUsageCost(
 			if tokenCost == nil {
 				return searchCost
 			}
-			tokenCost.TotalCost += searchCost.TotalCost
-			tokenCost.ActualCost += searchCost.ActualCost
+			tokenCost.addSurcharge(searchCost.TotalCost, searchCost.ActualCost)
 		}
 	}
 	// 显式缓存存储费同为叠加 surcharge，与 token 费用使用同一计费模型与倍率。
@@ -1237,8 +1242,7 @@ func (s *GatewayService) calculateRecordUsageCost(
 		if tokenCost == nil {
 			tokenCost = &CostBreakdown{}
 		}
-		tokenCost.TotalCost += storageCost
-		tokenCost.ActualCost += storageCost * multiplier
+		tokenCost.addSurcharge(storageCost, storageCost*multiplier)
 	}
 	return tokenCost
 }

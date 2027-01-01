@@ -269,6 +269,12 @@
             >
           </template>
 
+          <template #cell-vip_rate_multiplier="{ value }">
+            <span class="text-sm text-amber-700 dark:text-amber-300">
+              {{ Number(value) > 0 ? `${value}x` : "—" }}
+            </span>
+          </template>
+
           <template #cell-is_exclusive="{ value }">
             <span :class="['badge', value ? 'badge-primary' : 'badge-gray']">
               {{
@@ -615,6 +621,11 @@
             data-tour="group-form-multiplier"
           />
           <p class="input-hint">{{ t("admin.groups.rateMultiplierHint") }}</p>
+        </div>
+        <div>
+          <label class="input-label">{{ t("admin.groups.form.vipRateMultiplier") }}</label>
+          <input v-model.number="createForm.vip_rate_multiplier" type="number" step="0.001" min="0" class="input" />
+          <p class="input-hint">{{ t("admin.groups.form.vipRateMultiplierHint") }}</p>
         </div>
         <div>
           <label class="input-label">{{ t("admin.groups.form.rpmLimit") }}</label>
@@ -2220,6 +2231,11 @@
             class="input"
             data-tour="group-form-multiplier"
           />
+        </div>
+        <div>
+          <label class="input-label">{{ t("admin.groups.form.vipRateMultiplier") }}</label>
+          <input v-model.number="editForm.vip_rate_multiplier" type="number" step="0.001" min="0" class="input" />
+          <p class="input-hint">{{ t("admin.groups.form.vipRateMultiplierHint") }}</p>
         </div>
         <div>
           <label class="input-label">{{ t("admin.groups.form.rpmLimit") }}</label>
@@ -4435,6 +4451,7 @@ const allColumns = computed<Column[]>(() => {
     ...basic.slice(0, 3),
     { key: "billing_type", label: t("admin.groups.columns.billingType"), sortable: true },
     { key: "rate_multiplier", label: t("admin.groups.columns.rateMultiplier"), sortable: true },
+    { key: "vip_rate_multiplier", label: t("admin.groups.columns.vipRateMultiplier"), sortable: false },
     { key: "is_exclusive", label: t("admin.groups.columns.type"), sortable: true },
     basic[3],
     { key: "capacity", label: t("admin.groups.columns.capacity"), sortable: false },
@@ -4901,6 +4918,7 @@ const createForm = reactive({
   i18n: {} as GroupI18n,
   platform: "anthropic" as GroupPlatform,
   rate_multiplier: 1.0,
+  vip_rate_multiplier: 0,
   is_exclusive: false,
   subscription_type: "standard" as SubscriptionType,
   daily_limit_usd: null as number | null,
@@ -5269,6 +5287,7 @@ const editForm = reactive({
   i18n: {} as GroupI18n,
   platform: "anthropic" as GroupPlatform,
   rate_multiplier: 1.0,
+  vip_rate_multiplier: 0,
   is_exclusive: false,
   status: "active" as "active" | "inactive",
   subscription_type: "standard" as SubscriptionType,
@@ -5755,6 +5774,7 @@ const closeCreateModal = () => {
   createForm.i18n = {};
   createForm.platform = "anthropic";
   createForm.rate_multiplier = 1.0;
+  createForm.vip_rate_multiplier = 0;
   createForm.is_exclusive = false;
   createForm.subscription_type = "standard";
   createForm.daily_limit_usd = null;
@@ -6051,6 +6071,7 @@ const handleEdit = async (group: AdminGroup) => {
   );
   editForm.platform = group.platform;
   editForm.rate_multiplier = group.rate_multiplier;
+  editForm.vip_rate_multiplier = group.vip_rate_multiplier ?? 0;
   editForm.is_exclusive = group.is_exclusive;
   editForm.status = group.status;
   editForm.subscription_type = group.subscription_type || "standard";

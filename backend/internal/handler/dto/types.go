@@ -25,11 +25,14 @@ type User struct {
 	DeletedAt     *time.Time `json:"deleted_at,omitempty"`
 
 	// 余额不足通知
-	BalanceNotifyEnabled       bool               `json:"balance_notify_enabled"`
-	BalanceNotifyThresholdType string             `json:"balance_notify_threshold_type"`
-	BalanceNotifyThreshold     *float64           `json:"balance_notify_threshold"`
-	BalanceNotifyExtraEmails   []NotifyEmailEntry `json:"balance_notify_extra_emails"`
-	TotalRecharged             float64            `json:"total_recharged"`
+	BalanceNotifyEnabled       bool                    `json:"balance_notify_enabled"`
+	BalanceNotifyThresholdType string                  `json:"balance_notify_threshold_type"`
+	BalanceNotifyThreshold     *float64                `json:"balance_notify_threshold"`
+	BalanceNotifyExtraEmails   []NotifyEmailEntry      `json:"balance_notify_extra_emails"`
+	TotalRecharged             float64                 `json:"total_recharged"`
+	VIPEnabled                 bool                    `json:"vip_enabled"`
+	VIPRequestedAt             *time.Time              `json:"vip_requested_at,omitempty"`
+	VIPEligibility             *service.VIPEligibility `json:"vip_eligibility,omitempty"`
 
 	// RPMLimit 用户级每分钟请求数上限（0 = 不限制），仅在所用分组未设置 rpm_limit 时作为兜底生效。
 	RPMLimit int `json:"rpm_limit"`
@@ -91,13 +94,14 @@ type APIKey struct {
 }
 
 type Group struct {
-	ID             int64   `json:"id"`
-	Name           string  `json:"name"`
-	Description    string  `json:"description"`
-	Platform       string  `json:"platform"`
-	RateMultiplier float64 `json:"rate_multiplier"`
-	IsExclusive    bool    `json:"is_exclusive"`
-	Status         string  `json:"status"`
+	ID                int64   `json:"id"`
+	Name              string  `json:"name"`
+	Description       string  `json:"description"`
+	Platform          string  `json:"platform"`
+	RateMultiplier    float64 `json:"rate_multiplier"`
+	VIPRateMultiplier float64 `json:"vip_rate_multiplier"`
+	IsExclusive       bool    `json:"is_exclusive"`
+	Status            string  `json:"status"`
 
 	// I18n 名称与描述的各语言译文。只有管理端输出；用户侧接口经 Localized 把
 	// name/description 换成请求语言的版本后清空本字段。

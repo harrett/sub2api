@@ -42,12 +42,16 @@ var (
 		"IDENTITY_UNBIND_LAST_METHOD",
 		"bind another sign-in method before unbinding this provider",
 	)
+	ErrVIPNotEligible            = infraerrors.BadRequest("VIP_NOT_ELIGIBLE", "VIP eligibility requirements have not been met")
+	ErrVIPEligibilityUnavailable = infraerrors.InternalServer("VIP_ELIGIBILITY_UNAVAILABLE", "VIP eligibility could not be calculated")
 )
 
 const (
 	maxNotifyEmails      = 3 // Maximum number of notification emails per user
 	maxInlineAvatarBytes = 100 * 1024
 	targetAvatarBytes    = 20 * 1024
+
+	VIPRedeemedBalanceThreshold = 500.0
 
 	// User-level rate limiting for notify email verification codes
 	notifyCodeUserRateLimit  = 5
@@ -63,9 +67,16 @@ var (
 	avatarQualitySteps = []int{88, 80, 72, 64, 56, 48, 40, 32}
 )
 
+const (
+	VIPStatusEnabled = "enabled"
+	VIPStatusPending = "pending"
+	VIPStatusNone    = "none"
+)
+
 // UserListFilters contains all filter options for listing users
 type UserListFilters struct {
 	Status    string // User status filter
+	VIPStatus string
 	Role      string // User role filter
 	Search    string // Search in email, username
 	GroupName string // Filter by allowed group name (fuzzy match)
@@ -114,6 +125,8 @@ type UserUpdateFields struct {
 	AllowedGroups bool
 	// RestrictPublicGroups 覆盖 restrict_public_groups 列。
 	RestrictPublicGroups bool
+	VIPEnabled           bool
+	VIPRequestedAt       bool
 }
 
 // BalanceChange 记录一次余额变更前后的值。
@@ -180,6 +193,12 @@ type UserRepository interface {
 	UpdateTotpSecret(ctx context.Context, userID int64, encryptedSecret *string) error
 	EnableTotp(ctx context.Context, userID int64) error
 	DisableTotp(ctx context.Context, userID int64) error
+}
+
+// VIPEligibilityReader is optional so lightweight repository test doubles and
+// scoped repositories do not need to implement VIP accounting.
+type VIPEligibilityReader interface {
+	GetVIPEligibility(ctx context.Context, userID int64) (*VIPEligibility, error)
 }
 
 // RegistrationEmailDomainRepository 是生产用户仓储为非白名单域名单账户兜底策略提供的可选能力。
@@ -324,6 +343,13 @@ func (s *UserService) GetProfile(ctx context.Context, userID int64) (*User, erro
 		return nil, fmt.Errorf("get user: %w", err)
 	}
 	normalizeLoadedUserTokenVersion(user)
+	if reader, ok := s.userRepo.(VIPEligibilityReader); ok {
+		eligibility, err := reader.GetVIPEligibility(ctx, userID)
+		if err != nil {
+			return nil, fmt.Errorf("get VIP eligibility: %w", err)
+		}
+		user.VIPEligibility = eligibility
+	}
 	if err := s.hydrateUserAvatar(ctx, user); err != nil {
 		return nil, fmt.Errorf("get user avatar: %w", err)
 	}
@@ -492,6 +518,36 @@ func (s *UserService) UpdateProfile(ctx context.Context, userID int64, req Updat
 		s.authCacheInvalidator.InvalidateAuthCacheByUserID(ctx, userID)
 	}
 	return updated, nil
+}
+
+// RequestVIP records a user's request for manual VIP review after checking the
+// server-calculated redeemed balance total.
+func (s *UserService) RequestVIP(ctx context.Context, userID int64) (*User, error) {
+	user, err := s.userRepo.GetByID(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	if user.VIPEnabled || user.VIPRequestedAt != nil {
+		return user, nil
+	}
+	reader, ok := s.userRepo.(VIPEligibilityReader)
+	if !ok {
+		return nil, ErrVIPEligibilityUnavailable
+	}
+	eligibility, err := reader.GetVIPEligibility(ctx, userID)
+	if err != nil {
+		return nil, fmt.Errorf("get VIP eligibility: %w", err)
+	}
+	user.VIPEligibility = eligibility
+	if eligibility == nil || eligibility.TotalRedeemedBalance < VIPRedeemedBalanceThreshold {
+		return nil, ErrVIPNotEligible
+	}
+	now := time.Now().UTC()
+	user.VIPRequestedAt = &now
+	if err := s.userRepo.Update(ctx, user, UserUpdateFields{VIPRequestedAt: true}); err != nil {
+		return nil, err
+	}
+	return user, nil
 }
 
 func (s *UserService) updateProfile(ctx context.Context, userID int64, req UpdateProfileRequest) (*User, int, error) {

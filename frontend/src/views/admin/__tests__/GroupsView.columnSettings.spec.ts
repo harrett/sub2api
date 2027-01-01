@@ -103,7 +103,8 @@ const createGroup = (overrides: Partial<AdminGroup> = {}): AdminGroup => ({
   name: 'Core Anthropic',
   description: null,
   platform: 'anthropic',
-  rate_multiplier: 1,
+  rate_multiplier: 0.2,
+  vip_rate_multiplier: 0.8,
   rpm_limit: 0,
   is_exclusive: false,
   status: 'active',
@@ -161,6 +162,9 @@ const DataTableStub = {
     <div>
       <div data-test="columns">{{ columns.map((col) => col.key).join(',') }}</div>
       <div data-test="rows">{{ data.map((row) => row.name).join(',') }}</div>
+      <div v-if="data.length" data-test="vip-rate">
+        <slot name="cell-vip_rate_multiplier" :value="data[0].vip_rate_multiplier" :row="data[0]" />
+      </div>
       <div v-if="data.length" data-test="usage-cell">
         <slot name="cell-usage" :row="data[0]" />
       </div>
@@ -291,11 +295,13 @@ describe('admin GroupsView column settings', () => {
   it('hides the id column by default while keeping other group columns visible', async () => {
     const wrapper = await mountView()
 
+    expect(wrapper.get('[data-test="vip-rate"]').text()).toBe('0.8x')
     expect(columnKeys(wrapper)).toEqual([
       'name',
       'platform',
       'billing_type',
       'rate_multiplier',
+      'vip_rate_multiplier',
       'is_exclusive',
       'account_count',
       'capacity',
@@ -322,6 +328,7 @@ describe('admin GroupsView column settings', () => {
       'platform',
       'billing_type',
       'rate_multiplier',
+      'vip_rate_multiplier',
       'is_exclusive',
       'account_count',
       'status',
@@ -340,6 +347,7 @@ describe('admin GroupsView column settings', () => {
       'platform',
       'billing_type',
       'rate_multiplier',
+      'vip_rate_multiplier',
       'is_exclusive',
       'account_count',
       'capacity',
@@ -363,6 +371,7 @@ describe('admin GroupsView column settings', () => {
       'platform',
       'billing_type',
       'rate_multiplier',
+      'vip_rate_multiplier',
       'is_exclusive',
       'account_count',
       'capacity',
@@ -386,6 +395,7 @@ describe('admin GroupsView column settings', () => {
       'platform',
       'billing_type',
       'rate_multiplier',
+      'vip_rate_multiplier',
       'is_exclusive',
       'account_count',
       'capacity',

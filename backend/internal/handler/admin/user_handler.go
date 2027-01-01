@@ -86,6 +86,7 @@ type UpdateUserRequest struct {
 	Status               string   `json:"status" binding:"omitempty,oneof=active disabled"`
 	AllowedGroups        *[]int64 `json:"allowed_groups"`
 	RestrictPublicGroups *bool    `json:"restrict_public_groups"`
+	VIPEnabled           *bool    `json:"vip_enabled"`
 	// GroupRates 用户专属分组倍率配置
 	// map[groupID]*rate，nil 表示删除该分组的专属倍率
 	GroupRates map[int64]*float64 `json:"group_rates"`
@@ -118,6 +119,7 @@ type BindUserAuthIdentityChannelRequest struct {
 // GET /api/v1/admin/users
 // Query params:
 //   - status: filter by user status
+//   - vip_status: enabled, pending, or none
 //   - role: filter by user role
 //   - search: search in email, username
 //   - attr[{id}]: filter by custom attribute value, e.g. attr[1]=company
@@ -152,6 +154,20 @@ func (h *UserHandler) List(c *gin.Context) {
 		filters.IncludeSubscriptions = &includeSubscriptions
 	}
 	principal := adminaccess.RestrictedFromContext(c.Request.Context())
+	if status := strings.TrimSpace(c.Query("vip_status")); status != "" {
+		// Scoped user responses omit VIP fields. Filtering must not disclose them either.
+		if principal != nil {
+			response.Forbidden(c, "VIP status requires full admin access")
+			return
+		}
+		switch status {
+		case service.VIPStatusEnabled, service.VIPStatusPending, service.VIPStatusNone:
+			filters.VIPStatus = status
+		default:
+			response.BadRequest(c, "Invalid vip_status")
+			return
+		}
+	}
 	if principal != nil {
 		includeSubscriptions := false
 		filters.IncludeSubscriptions = &includeSubscriptions
@@ -371,6 +387,7 @@ func (h *UserHandler) Update(c *gin.Context) {
 		Status:               req.Status,
 		AllowedGroups:        req.AllowedGroups,
 		RestrictPublicGroups: req.RestrictPublicGroups,
+		VIPEnabled:           req.VIPEnabled,
 		GroupRates:           req.GroupRates,
 		ActorAdminID:         getAdminIDFromContext(c),
 	})

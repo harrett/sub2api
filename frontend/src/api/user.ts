@@ -44,6 +44,11 @@ export async function updateProfile(profile: {
   return data
 }
 
+export async function requestVIP(): Promise<User> {
+  const { data } = await apiClient.post<User>('/user/vip')
+  return data
+}
+
 /**
  * Change current user password
  * @param passwords - Old and new password
@@ -197,6 +202,7 @@ export async function getMyPlatformQuotas(): Promise<PlatformQuotasResponse> {
 export const userAPI = {
   getProfile,
   updateProfile,
+  requestVIP,
   changePassword,
   sendNotifyEmailCode,
   verifyNotifyEmail,

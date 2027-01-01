@@ -63,6 +63,10 @@ const (
 	FieldBalanceNotifyExtraEmails = "balance_notify_extra_emails"
 	// FieldTotalRecharged holds the string denoting the total_recharged field in the database.
 	FieldTotalRecharged = "total_recharged"
+	// FieldVipEnabled holds the string denoting the vip_enabled field in the database.
+	FieldVipEnabled = "vip_enabled"
+	// FieldVipRequestedAt holds the string denoting the vip_requested_at field in the database.
+	FieldVipRequestedAt = "vip_requested_at"
 	// FieldRpmLimit holds the string denoting the rpm_limit field in the database.
 	FieldRpmLimit = "rpm_limit"
 	// EdgeAPIKeys holds the string denoting the api_keys edge name in mutations.
@@ -229,6 +233,8 @@ var Columns = []string{
 	FieldBalanceNotifyThreshold,
 	FieldBalanceNotifyExtraEmails,
 	FieldTotalRecharged,
+	FieldVipEnabled,
+	FieldVipRequestedAt,
 	FieldRpmLimit,
 }
 
@@ -302,6 +308,8 @@ var (
 	DefaultBalanceNotifyExtraEmails string
 	// DefaultTotalRecharged holds the default value on creation for the "total_recharged" field.
 	DefaultTotalRecharged float64
+	// DefaultVipEnabled holds the default value on creation for the "vip_enabled" field.
+	DefaultVipEnabled bool
 	// DefaultRpmLimit holds the default value on creation for the "rpm_limit" field.
 	DefaultRpmLimit int
 )
@@ -432,6 +440,16 @@ func ByBalanceNotifyExtraEmails(opts ...sql.OrderTermOption) OrderOption {
 // ByTotalRecharged orders the results by the total_recharged field.
 func ByTotalRecharged(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldTotalRecharged, opts...).ToFunc()
+}
+
+// ByVipEnabled orders the results by the vip_enabled field.
+func ByVipEnabled(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldVipEnabled, opts...).ToFunc()
+}
+
+// ByVipRequestedAt orders the results by the vip_requested_at field.
+func ByVipRequestedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldVipRequestedAt, opts...).ToFunc()
 }
 
 // ByRpmLimit orders the results by the rpm_limit field.

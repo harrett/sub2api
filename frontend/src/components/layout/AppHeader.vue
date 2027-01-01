@@ -53,6 +53,15 @@
         <!-- Language Switcher -->
         <LocaleSwitcher />
 
+        <button
+          v-if="user"
+          type="button"
+          class="rounded-full bg-amber-100 px-2.5 py-1.5 text-xs font-semibold text-amber-700 transition-colors hover:bg-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:hover:bg-amber-900/50"
+          @click="vipDialogOpen = true"
+        >
+          {{ t('vip.badge') }}
+        </button>
+
         <!-- Subscription Progress (for users with active subscriptions; not mounted at all when the feature is off) -->
         <SubscriptionProgressMini v-if="user && subscriptionFeatureEnabled" />
 
@@ -249,6 +258,7 @@
       </div>
     </div>
   </header>
+  <VipInfoDialog :show="vipDialogOpen" @close="vipDialogOpen = false" />
 </template>
 
 <script setup lang="ts">
@@ -260,6 +270,7 @@ import { useAdminSettingsStore } from '@/stores/adminSettings'
 import LocaleSwitcher from '@/components/common/LocaleSwitcher.vue'
 import SubscriptionProgressMini from '@/components/common/SubscriptionProgressMini.vue'
 import AnnouncementBell from '@/components/common/AnnouncementBell.vue'
+import VipInfoDialog from '@/components/common/VipInfoDialog.vue'
 import Icon from '@/components/icons/Icon.vue'
 import { sanitizeUrl } from '@/utils/url'
 import { FeatureFlags, isFeatureFlagEnabled } from '@/utils/featureFlags'
@@ -276,6 +287,7 @@ const onboardingStore = useOnboardingStore()
 
 const user = computed(() => authStore.user)
 const dropdownOpen = ref(false)
+const vipDialogOpen = ref(false)
 const dropdownRef = ref<HTMLElement | null>(null)
 const contactInfo = computed(() => appStore.contactInfo)
 const docUrl = computed(() => sanitizeUrl(appStore.docUrl))

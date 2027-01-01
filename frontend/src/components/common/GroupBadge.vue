@@ -1,7 +1,8 @@
 <template>
   <span
     :class="[
-      'inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium transition-colors',
+      'items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium transition-colors',
+      vipDiscountLabel || hasPeakRate ? 'inline-grid min-w-0 max-w-full grid-cols-[auto_minmax(0,1fr)_auto] xl:inline-flex' : 'inline-flex',
       badgeClass
     ]"
   >
@@ -20,7 +21,10 @@
         {{ labelText }}
       </template>
     </span>
-    <span v-if="hasPeakRate" :class="peakRateClass" :title="peakRateTitle">
+    <span v-if="vipDiscountLabel" :class="highlightClass" :title="t('vip.billingScope')">
+      {{ vipDiscountLabel }}
+    </span>
+    <span v-if="hasPeakRate" :class="highlightClass" :title="peakRateTitle">
       {{ peakRateText }}
     </span>
   </span>
@@ -40,6 +44,7 @@ interface Props {
   subscriptionType?: SubscriptionType
   rateMultiplier?: number
   userRateMultiplier?: number | null // 用户专属倍率
+  vipDiscountLabel?: string
   peakRateEnabled?: boolean
   peakStart?: string
   peakEnd?: string
@@ -183,9 +188,7 @@ const labelClass = computed(() => {
   return `${base} bg-violet-200/60 text-violet-800 dark:bg-violet-800/40 dark:text-violet-300`
 })
 
-const peakRateClass = computed(() => {
-  return 'px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'
-})
+const highlightClass = 'col-span-full text-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'
 
 // Badge color based on platform and subscription type
 const badgeClass = computed(() => {

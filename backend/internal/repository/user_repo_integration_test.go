@@ -344,6 +344,25 @@ func (s *UserRepoSuite) TestListWithFilters_Status() {
 	s.Require().Equal(service.StatusActive, users[0].Status)
 }
 
+func (s *UserRepoSuite) TestListWithFilters_VIPStatus() {
+	enabled := s.mustCreateUser(&service.User{Email: "enabled@test.com"})
+	pending := s.mustCreateUser(&service.User{Email: "pending@test.com"})
+	none := s.mustCreateUser(&service.User{Email: "none@test.com"})
+	s.mustCreateUser(&service.User{Email: "other@example.com"})
+	// An enabled user takes precedence even if a request timestamp remains.
+	s.client.User.UpdateOneID(enabled.ID).SetVipEnabled(true).SetVipRequestedAt(time.Now()).ExecX(s.ctx)
+	s.client.User.UpdateOneID(pending.ID).SetVipRequestedAt(time.Now()).ExecX(s.ctx)
+
+	params := pagination.PaginationParams{Page: 1, PageSize: 1}
+	for status, id := range map[string]int64{"enabled": enabled.ID, "pending": pending.ID, "none": none.ID} {
+		users, page, err := s.repo.ListWithFilters(s.ctx, params, service.UserListFilters{VIPStatus: status, Search: "@test.com"})
+		s.Require().NoError(err)
+		s.Require().Equal(int64(1), page.Total, status)
+		s.Require().Len(users, 1)
+		s.Require().Equal(id, users[0].ID, status)
+	}
+}
+
 func (s *UserRepoSuite) TestListWithFilters_Role() {
 	s.mustCreateUser(&service.User{Email: "user@test.com", Role: service.RoleUser})
 	s.mustCreateUser(&service.User{Email: "admin@test.com", Role: service.RoleAdmin})

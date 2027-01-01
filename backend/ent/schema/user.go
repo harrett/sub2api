@@ -116,6 +116,14 @@ func (User) Fields() []ent.Field {
 		field.Float("total_recharged").
 			SchemaType(map[string]string{dialect.Postgres: "decimal(20,8)"}).
 			Default(0),
+		// VIP qualification is reviewed by an administrator. A pending request is
+		// represented by vip_requested_at while vip_enabled controls billing.
+		field.Bool("vip_enabled").
+			Default(false),
+		field.Time("vip_requested_at").
+			Optional().
+			Nillable().
+			SchemaType(map[string]string{dialect.Postgres: "timestamptz"}),
 
 		// 用户级每分钟请求数上限（0 = 不限制）。仅当所在分组未设置 rpm_limit 时作为兜底生效。
 		field.Int("rpm_limit").

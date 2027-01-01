@@ -54,8 +54,12 @@ export async function redeem(code: string): Promise<{
  * Get user's redemption history
  * @returns The requested page of redeemed codes and the total count
  */
-export async function getHistory(page = 1, pageSize = 20): Promise<PaginatedResponse<RedeemHistoryItem>> {
-  const { data } = await apiClient.get<PaginatedResponse<RedeemHistoryItem>>('/redeem/history', {
+export interface RedeemHistoryResponse extends PaginatedResponse<RedeemHistoryItem> {
+  total_redeemed_balance: number
+}
+
+export async function getHistory(page = 1, pageSize = 20): Promise<RedeemHistoryResponse> {
+  const { data } = await apiClient.get<RedeemHistoryResponse>('/redeem/history', {
     params: { page, page_size: pageSize }
   })
   return data

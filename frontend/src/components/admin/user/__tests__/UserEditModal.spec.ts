@@ -53,13 +53,26 @@ const mountModal = (concurrency: number) => mount(UserEditModal, {
   }
 })
 
-describe('UserEditModal concurrency', () => {
+describe('UserEditModal', () => {
   beforeEach(() => {
     update.mockReset()
     updateUserAttributeValues.mockReset()
     showSuccess.mockReset()
     showError.mockReset()
     update.mockResolvedValue({})
+  })
+
+  it('preserves a pending request unless the admin changes VIP status', async () => {
+    const wrapper = mountModal(3)
+    await wrapper.setProps({ user: { ...wrapper.props('user')!, vip_enabled: false, vip_requested_at: '2027-01-01T00:00:00Z' } })
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(update.mock.calls[0][1]).not.toHaveProperty('vip_enabled')
+    await wrapper.get('input[type="checkbox"]').setValue(true)
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(update).toHaveBeenLastCalledWith(7, expect.objectContaining({ vip_enabled: true }))
+    wrapper.unmount()
   })
 
   // Regression coverage for issue #5977: the gateway treats concurrency <= 0 as

@@ -28,6 +28,9 @@ func (r *historyRepo) ListByUserPaginated(_ context.Context, userID int64, param
 	r.userID, r.params = userID, params
 	return []service.RedeemCode{}, &pagination.PaginationResult{Total: 101}, nil
 }
+func (r *historyRepo) SumPositiveBalanceByUser(context.Context, int64) (float64, error) {
+	return 12.5, nil
+}
 func TestRedeemHistory(t *testing.T) {
 	for _, tt := range []struct {
 		name, query        string
@@ -74,16 +77,18 @@ func TestRedeemHistory(t *testing.T) {
 			require.Equal(t, tt.page, repo.params.Page)
 			require.Equal(t, tt.size, repo.params.PageSize)
 			var data struct {
-				Items []service.RedeemCode `json:"items"`
-				Total int                  `json:"total"`
-				Page  int                  `json:"page"`
-				Size  int                  `json:"page_size"`
+				Items                []service.RedeemCode `json:"items"`
+				Total                int                  `json:"total"`
+				Page                 int                  `json:"page"`
+				Size                 int                  `json:"page_size"`
+				TotalRedeemedBalance float64              `json:"total_redeemed_balance"`
 			}
 			require.NoError(t, json.Unmarshal(body.Data, &data))
 			require.NotNil(t, data.Items)
 			require.Equal(t, 101, data.Total)
 			require.Equal(t, tt.page, data.Page)
 			require.Equal(t, tt.size, data.Size)
+			require.Equal(t, 12.5, data.TotalRedeemedBalance)
 		})
 	}
 }

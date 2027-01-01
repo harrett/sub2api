@@ -16,6 +16,12 @@
           <p class="mt-2 text-sm text-primary-100">
             {{ t('redeem.concurrency') }}: {{ user?.concurrency || 0 }} {{ t('redeem.requests') }}
           </p>
+          <p class="mt-4 border-t border-white/20 pt-4 text-sm text-primary-100">
+            {{ t('redeem.totalRedeemedBalance') }}
+            <span class="ml-2 text-lg font-semibold text-white">
+              ${{ totalRedeemedBalance.toFixed(2) }}
+            </span>
+          </p>
         </div>
       </div>
 
@@ -382,6 +388,7 @@ const appStore = useAppStore()
 const subscriptionStore = useSubscriptionStore()
 
 const user = computed(() => authStore.user)
+const totalRedeemedBalance = ref(0)
 
 const redeemCode = ref('')
 const submitting = ref(false)
@@ -458,6 +465,7 @@ const fetchHistory = async (page = 1) => {
     if (request !== historyRequest) return
     history.value = result.items
     historyTotal.value = result.total
+    totalRedeemedBalance.value = result.total_redeemed_balance ?? 0
     historyPage.value = page
     historyPageSize.value = pageSize
     loadedHistoryPageSize = pageSize

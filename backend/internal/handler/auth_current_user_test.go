@@ -29,6 +29,7 @@ func TestAuthHandlerGetCurrentUserReturnsProfileCompatibilityFields(t *testing.T
 			AvatarURL:    "https://cdn.example.com/linuxdo.png",
 			AvatarSource: "remote_url",
 		},
+		eligibility: &service.VIPEligibility{TotalRedeemedBalance: 500, Eligible: true},
 		identities: []service.UserAuthIdentityRecord{
 			{
 				ProviderType:    "linuxdo",
@@ -64,6 +65,7 @@ func TestAuthHandlerGetCurrentUserReturnsProfileCompatibilityFields(t *testing.T
 	require.Equal(t, 0, resp.Code)
 	require.Equal(t, true, resp.Data["email_bound"])
 	require.Equal(t, true, resp.Data["linuxdo_bound"])
+	require.Equal(t, map[string]any{"total_redeemed_balance": 500.0, "eligible": true}, resp.Data["vip_eligibility"])
 	require.Equal(t, "https://cdn.example.com/linuxdo.png", resp.Data["avatar_url"])
 
 	authBindings, ok := resp.Data["auth_bindings"].(map[string]any)
