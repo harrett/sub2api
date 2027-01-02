@@ -36,16 +36,24 @@ const makeGroup = (id: number, platform: GroupPlatform, name = `g${id}`): AdminG
     account_count: 0,
   }) as unknown as AdminGroup
 
-const mountSelector = (props: Record<string, unknown>) =>
+const groups = [
+  makeGroup(1, 'anthropic', 'Basic'),
+  makeGroup(2, 'composite', 'Composite'),
+  makeGroup(3, 'openai', 'OpenAI'),
+  makeGroup(4, 'gemini', 'Gemini'),
+  makeGroup(5, 'antigravity', 'Antigravity'),
+]
+
+const mountSelector = (props: Record<string, unknown> = {}) =>
   mount(GroupSelector, {
-    props,
-    global: { stubs: { GroupBadge: true, Icon: true } },
+    props: { modelValue: [], groups, ...props },
+    global: { stubs: { GroupBadge: { props: ['name'], template: '<span>{{ name }}</span>' }, Icon: true } },
   })
 
 describe('GroupSelector hidden selections', () => {
-  it('renders selected groups that the platform filter excludes', () => {
+  it('prunes incompatible selections and clears hidden entries after the model updates', async () => {
     const wrapper = mountSelector({
-      modelValue: [1, 2, 3],
+      modelValue: [1, 1, 2, 3],
       groups: [makeGroup(1, 'openai'), makeGroup(2, 'anthropic'), makeGroup(3, 'gemini')],
       platform: 'openai' as GroupPlatform,
     })
@@ -53,6 +61,10 @@ describe('GroupSelector hidden selections', () => {
     // 只有 1 个分组进入主列表，另外 2 个必须出现在"不可见"区域，否则勾选数与计数对不上
     expect(wrapper.findAll('[data-hidden-group-id]')).toHaveLength(2)
     expect(wrapper.html()).toContain('common.groupSelector.hiddenBadge:{"count":2}')
+    expect(wrapper.emitted('update:modelValue')).toEqual([[[1]]])
+
+    await wrapper.setProps({ modelValue: [1] })
+    expect(wrapper.findAll('[data-hidden-group-id]')).toHaveLength(0)
   })
 
   it('resolves disabled groups from fallbackGroups and can unbind them', async () => {
@@ -103,6 +115,7 @@ describe('GroupSelector hidden selections', () => {
 
     await wrapper.find('input[type="text"]').setValue('group-6')
     expect(wrapper.findAll('[data-hidden-group-id]')).toHaveLength(0)
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
   })
 })
 
@@ -133,5 +146,70 @@ describe('GroupSelector simple-mode binding policy', () => {
     authState.isSimpleMode = true
     const wrapper = mountSimpleModeSelector([1, 2])
     expect(wrapper.emitted('update:modelValue')).toEqual([[[1]]])
+  })
+})
+
+describe('GroupSelector platform compatibility', () => {
+  it('filters by single platform and keeps composite groups', () => {
+    const wrapper = mountSelector({ platforms: ['openai', 'openai'] })
+    expect(wrapper.text()).toContain('OpenAI')
+    expect(wrapper.text()).toContain('Composite')
+    expect(wrapper.text()).not.toContain('Basic')
+    expect(wrapper.text()).not.toContain('Gemini')
+  })
+
+  it('keeps only composite groups when multiple platforms are selected', () => {
+    const wrapper = mountSelector({ platforms: ['openai', 'anthropic'] })
+    expect(wrapper.text()).toContain('Composite')
+    expect(wrapper.text()).not.toContain('OpenAI')
+    expect(wrapper.text()).not.toContain('Basic')
+
+    authState.isSimpleMode = true
+    const simpleWrapper = mountSelector({ platforms: ['openai', 'anthropic'] })
+    expect(simpleWrapper.text()).toContain('common.noGroupsAvailable')
+    expect(simpleWrapper.text()).not.toContain('Composite')
+  })
+
+  it('handles antigravity mixedScheduling and prunes incompatible IDs', async () => {
+    const wrapper = mountSelector({ modelValue: [1, 4, 5, 99], platforms: ['antigravity'], mixedScheduling: true })
+    expect(wrapper.text()).toContain('Antigravity')
+    expect(wrapper.text()).toContain('Basic')
+    expect(wrapper.text()).toContain('Gemini')
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+
+    await wrapper.setProps({ mixedScheduling: false })
+    expect(wrapper.emitted('update:modelValue')).toEqual([[[5, 99]]])
+
+    await wrapper.setProps({ modelValue: [5, 99] })
+    expect(wrapper.text()).not.toContain('Basic')
+    expect(wrapper.text()).not.toContain('Gemini')
+  })
+
+  it('prunes known incompatible IDs when target platforms change', async () => {
+    const wrapper = mountSelector({ modelValue: [1, 2, 3, 99], platform: 'openai' })
+    expect(wrapper.emitted('update:modelValue')).toEqual([[[2, 3, 99]]])
+
+    await wrapper.setProps({ modelValue: [2, 3, 99], platform: undefined, platforms: ['openai', 'anthropic'] })
+    const emitted = wrapper.emitted('update:modelValue') ?? []
+    expect(emitted[emitted.length - 1]).toEqual([[2, 99]])
+  })
+
+  it('preserves inactive and unknown bindings while pruning known incompatible groups', async () => {
+    const disabled = { ...makeGroup(9, 'openai', 'disabled-group'), status: 'inactive' } as Group
+    const wrapper = mountSelector({
+      modelValue: [1, 2, 9, 99],
+      platforms: ['openai', 'anthropic'],
+      fallbackGroups: [disabled],
+    })
+
+    expect(wrapper.emitted('update:modelValue')).toEqual([[[2, 9, 99]]])
+    await wrapper.setProps({ modelValue: [2, 9, 99] })
+    expect(wrapper.findAll('[data-hidden-group-id]')).toHaveLength(2)
+    expect(wrapper.text()).toContain('disabled-group')
+    expect(wrapper.text()).toContain('common.groupSelector.reasonInactive')
+    expect(wrapper.text()).toContain('common.groupSelector.reasonUnknown')
+
+    await wrapper.get('[data-hidden-group-id="9"]').setValue(false)
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([[2, 99]])
   })
 })

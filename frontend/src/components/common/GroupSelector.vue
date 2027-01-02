@@ -119,6 +119,7 @@ interface Props {
   modelValue: number[]
   groups: (Group & { account_count?: number })[]
   platform?: GroupPlatform // Optional platform filter
+  platforms?: GroupPlatform[] // Optional multi-platform filter (keeps groups compatible with all)
   mixedScheduling?: boolean // For antigravity accounts: allow anthropic/gemini groups
   searchable?: boolean | 'auto'
   /**
@@ -146,21 +147,34 @@ const isSearchable = computed(() => {
 const selectedIds = computed(() => Array.from(new Set(props.modelValue)))
 const selectedIdSet = computed(() => new Set(selectedIds.value))
 
+const effectivePlatforms = computed<GroupPlatform[]>(() => {
+  if (props.platforms && props.platforms.length > 0) {
+    const normalized = Array.from(new Set(props.platforms.filter(Boolean)))
+    if (normalized.length > 0) return normalized
+  }
+  return props.platform ? [props.platform] : []
+})
+
 // 平台过滤后的可选分组（不含搜索过滤，搜索只是临时视图）
 const selectableGroups = computed(() => {
-  // simple 模式不暴露 composite 分组
-  const base = authStore.isSimpleMode
+  let result = authStore.isSimpleMode
     ? props.groups.filter((g) => g.platform !== 'composite')
     : props.groups
-  if (!props.platform) return base
-  // antigravity 账户启用混合调度后，可选择 anthropic/gemini 分组
-  if (props.platform === 'antigravity' && props.mixedScheduling) {
-    return base.filter(
-      (g) => g.platform === 'antigravity' || g.platform === 'anthropic' || g.platform === 'gemini' || g.platform === 'composite'
-    )
+  if (effectivePlatforms.value.length === 1) {
+    const targetPlatform = effectivePlatforms.value[0]
+    // antigravity 账户启用混合调度后，可选择 anthropic/gemini 分组
+    if (targetPlatform === 'antigravity' && props.mixedScheduling) {
+      result = result.filter(
+        (g) => g.platform === 'antigravity' || g.platform === 'anthropic' || g.platform === 'gemini' || g.platform === 'composite'
+      )
+    } else {
+      // 默认：只能选择同 platform 的分组；composite 分组可接收任意具体平台账号
+      result = result.filter((g) => g.platform === targetPlatform || g.platform === 'composite')
+    }
+  } else if (effectivePlatforms.value.length > 1) {
+    result = result.filter((g) => g.platform === 'composite')
   }
-  // 默认：只能选择同 platform 的分组；composite 分组可接收任意具体平台账号
-  return base.filter((g) => g.platform === props.platform || g.platform === 'composite')
+  return result
 })
 
 const selectableIdSet = computed(() => new Set(selectableGroups.value.map((g) => g.id)))
@@ -203,11 +217,13 @@ const hiddenSelected = computed(() =>
 )
 
 watch(
-  () => [authStore.isSimpleMode, props.groups, props.modelValue] as const,
+  () => [authStore.isSimpleMode, selectableGroups.value, props.modelValue] as const,
   () => {
-    if (!authStore.isSimpleMode || props.groups.length === 0) return
-    const visibleIDs = new Set(props.groups.filter((group) => group.platform !== 'composite').map((group) => group.id))
-    const cleaned = props.modelValue.filter((id) => visibleIDs.has(id))
+    const shouldPrune = authStore.isSimpleMode || effectivePlatforms.value.length > 0
+    if (!shouldPrune || props.groups.length === 0) return
+    const cleaned = selectedIds.value.filter((id) => (
+      authStore.isSimpleMode ? selectableIdSet.value.has(id) : !knownGroupIdSet.value.has(id) || selectableIdSet.value.has(id)
+    ))
     if (cleaned.length !== props.modelValue.length) emit('update:modelValue', cleaned)
   },
   { immediate: true, deep: true }
